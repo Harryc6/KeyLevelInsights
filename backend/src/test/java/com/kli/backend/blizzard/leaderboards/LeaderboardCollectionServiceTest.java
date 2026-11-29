@@ -1,8 +1,8 @@
 package com.kli.backend.blizzard.leaderboards;
 
-import com.kli.backend.blizzard.Region;
+import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.dto.BlizzardHref;
-import com.kli.backend.blizzard.leaderboards.dto.LeaderboardCurrent;
+import com.kli.backend.blizzard.dto.BlizzardNamedReference;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardDetails;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardIndex;
 import org.junit.jupiter.api.Test;
@@ -28,12 +28,12 @@ class LeaderboardCollectionServiceTest {
         var c = entry(399);
         var index = new LeaderboardIndex(null, List.of(a, b, c));
         var detailsB = new LeaderboardDetails(null, null, 1090, null, null, null,
-                List.of(), List.of(), b.dungeonId(), b.dungeonName());
+                List.of(), List.of(), b.id(), b.name());
         when(client.fetchLeaderboardIndex(1080, Region.EU)).thenReturn(index);
 
         var aStarted = new CountDownLatch(1);
         var aInterrupted = new AtomicBoolean();
-        when(client.fetchLeaderboard(a.leaderboardLink().href())).thenAnswer(invocation -> {
+        when(client.fetchLeaderboard(a.key().href())).thenAnswer(invocation -> {
             aStarted.countDown();
             try {
                 // Only interruption should end this fetch; bound the wait if cancellation regresses.
@@ -45,7 +45,7 @@ class LeaderboardCollectionServiceTest {
                 throw ex;
             }
         });
-        when(client.fetchLeaderboard(b.leaderboardLink().href())).thenAnswer(invocation -> {
+        when(client.fetchLeaderboard(b.key().href())).thenAnswer(invocation -> {
             assertTrue(aStarted.await(5, TimeUnit.SECONDS), "Fetch A did not start");
             return detailsB;
         });
@@ -56,12 +56,12 @@ class LeaderboardCollectionServiceTest {
                 () -> service.updateLeaderboards(1080, Region.EU)));
         assertTrue(aInterrupted.get(), "Outstanding fetch A should observe cancellation");
         verify(importer, only()).importLeaderboard(detailsB, Region.EU);
-        verify(client, never()).fetchLeaderboard(c.leaderboardLink().href());
+        verify(client, never()).fetchLeaderboard(c.key().href());
     }
 
-    private static LeaderboardCurrent entry(int dungeonId) {
+    private static BlizzardNamedReference entry(int dungeonId) {
         URI uri = URI.create("https://eu.api.blizzard.com/data/wow/connected-realm/1080/mythic-leaderboard/"
                 + dungeonId + "/period/1090?namespace=dynamic-eu");
-        return new LeaderboardCurrent(new BlizzardHref(uri), "Dungeon " + dungeonId, dungeonId);
+        return new BlizzardNamedReference(new BlizzardHref(uri), "Dungeon " + dungeonId, dungeonId);
     }
 }

@@ -1,6 +1,7 @@
 package com.kli.backend.blizzard.leaderboards.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.kli.backend.blizzard.dto.BlizzardIdReference;
 
 public record GroupMember(
         @JsonProperty("profile")
@@ -8,6 +9,6 @@ public record GroupMember(
         @JsonProperty("faction")
         Faction faction,
         @JsonProperty("specialization")
-        SpecializationReference spec
+        BlizzardIdReference spec
 ) {
 }

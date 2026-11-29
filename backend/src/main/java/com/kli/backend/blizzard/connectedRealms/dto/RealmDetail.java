@@ -2,12 +2,14 @@ package com.kli.backend.blizzard.connectedRealms.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.kli.backend.blizzard.dto.BlizzardHref;
+import com.kli.backend.blizzard.dto.BlizzardNamedReference;
+import com.kli.backend.blizzard.dto.BlizzardTypeReference;
 
 public record RealmDetail(
         @JsonProperty("id")
         int id,
         @JsonProperty("region")
-        RegionInfo regions,
+        BlizzardNamedReference regions,
         @JsonProperty("connected_realm")
         BlizzardHref connectedRealmHref,
         @JsonProperty("name")
@@ -19,7 +21,7 @@ public record RealmDetail(
         @JsonProperty("timezone")
         String timezone,
         @JsonProperty("type")
-        RealmType type,
+        BlizzardTypeReference<String> type,
         @JsonProperty("is_tournament")
         boolean isTournament,
         @JsonProperty("slug")

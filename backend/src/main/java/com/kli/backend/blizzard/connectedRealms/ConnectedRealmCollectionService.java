@@ -1,7 +1,7 @@
 package com.kli.backend.blizzard.connectedRealms;
 
 import com.kli.backend.blizzard.DungeonCollectionProperties;
-import com.kli.backend.blizzard.Region;
+import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.connectedRealms.dto.ConnectedRealmDetails;
 import com.kli.backend.blizzard.connectedRealms.dto.ConnectedRealmIndex;
 import com.kli.backend.blizzard.dto.BlizzardHref;

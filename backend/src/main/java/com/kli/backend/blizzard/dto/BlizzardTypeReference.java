@@ -1,10 +1,10 @@
-package com.kli.backend.blizzard.connectedRealms.dto;
+package com.kli.backend.blizzard.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-public record RealmStatus(
+public record BlizzardTypeReference<T>(
         @JsonProperty("type")
-        String type,
+        T type,
         @JsonProperty("name")
         String name
 ) {

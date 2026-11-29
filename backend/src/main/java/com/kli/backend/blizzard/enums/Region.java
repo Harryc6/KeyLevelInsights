@@ -1,4 +1,4 @@
-package com.kli.backend.blizzard;
+package com.kli.backend.blizzard.enums;
 
 import jakarta.persistence.EnumeratedValue;
 

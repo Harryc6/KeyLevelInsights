@@ -1,6 +1,7 @@
 package com.kli.backend.blizzard.leaderboards;
 
-import com.kli.backend.blizzard.Region;
+import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.leaderboards.dto.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -155,7 +156,7 @@ class RunFingerprintTest {
     private static GroupMember member(String name, long id, int specId) {
         return new GroupMember(
                 new CharacterProfile(name, id, new Realm(null, 1080, "khadgar")),
-                new Faction("ALLIANCE"), new SpecializationReference(null, specId)
+                new Faction("ALLIANCE"), new BlizzardIdReference(null, specId)
         );
     }
 

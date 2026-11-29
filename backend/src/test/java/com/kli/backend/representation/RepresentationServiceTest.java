@@ -1,6 +1,6 @@
 package com.kli.backend.representation;
 
-import com.kli.backend.blizzard.Region;
+import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.characters.Character;
 import com.kli.backend.characters.CharacterRepository;
 import com.kli.backend.characters.CharacterSpec;

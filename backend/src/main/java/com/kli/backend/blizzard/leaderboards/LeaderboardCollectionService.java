@@ -1,7 +1,7 @@
 package com.kli.backend.blizzard.leaderboards;
 
-import com.kli.backend.blizzard.Region;
-import com.kli.backend.blizzard.leaderboards.dto.LeaderboardCurrent;
+import com.kli.backend.blizzard.enums.Region;
+import com.kli.backend.blizzard.dto.BlizzardNamedReference;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardDetails;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardIndex;
 import org.slf4j.Logger;
@@ -51,7 +51,7 @@ public class LeaderboardCollectionService {
 
     private ImportResult importLeaderboardEntries(int realmId, Region region, LeaderboardIndex index, ExecutorService executor, ImportResult sum) {
         final int windowSize = 2;
-        Iterator<LeaderboardCurrent> entries = index.leaderboards().iterator();
+        Iterator<BlizzardNamedReference> entries = index.leaderboards().iterator();
         HashSet<Future<LeaderboardDetails>> pending = new HashSet<>();
         BinaryOperator<ImportResult> combine = combineImportResults();
 
@@ -60,7 +60,7 @@ public class LeaderboardCollectionService {
             while (entries.hasNext() || !pending.isEmpty()) {
                 // Fill the window. Read the iterator here, not on a worker thread.
                 while (entries.hasNext() && pending.size() < windowSize) {
-                    URI uri = entries.next().leaderboardLink().href();
+                    URI uri = entries.next().key().href();
                     pending.add(completed.submit(() -> fetchDungeon(uri)));
                 }
 

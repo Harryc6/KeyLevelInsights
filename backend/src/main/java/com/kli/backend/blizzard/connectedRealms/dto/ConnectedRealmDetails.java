@@ -3,6 +3,7 @@ package com.kli.backend.blizzard.connectedRealms.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.kli.backend.blizzard.dto.BlizzardHref;
 import com.kli.backend.blizzard.dto.BlizzardLinks;
+import com.kli.backend.blizzard.dto.BlizzardTypeReference;
 
 import java.util.List;
 
@@ -14,9 +15,9 @@ public record ConnectedRealmDetails(
         @JsonProperty("has_queue")
         boolean hasQueue,
         @JsonProperty("status")
-        RealmStatus status,
+        BlizzardTypeReference<String> status,
         @JsonProperty("population")
-        RealmPopulation population,
+        BlizzardTypeReference<String> population,
         @JsonProperty("realms")
         List<RealmDetail> realms,
         @JsonProperty("mythic_leaderboards")

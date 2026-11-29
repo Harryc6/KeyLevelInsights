@@ -1,5 +1,7 @@
 package com.kli.backend.representation;
 
+import com.kli.backend.blizzard.enums.SpecRole;
+import com.kli.backend.blizzard.specializations.SpecializationCatalogue;
 import com.kli.backend.runs.RunParticipantRepository;
 import com.kli.backend.runs.SpecFrequencyRow;
 import org.jspecify.annotations.NonNull;
@@ -13,8 +15,12 @@ public class RepresentationService {
 
     private final RunParticipantRepository repository;
 
-    public RepresentationService(RunParticipantRepository repository) {
+
+    private final SpecializationCatalogue catalogue;
+
+    public RepresentationService(RunParticipantRepository repository, SpecializationCatalogue catalogue) {
         this.repository = repository;
+        this.catalogue = catalogue;
     }
 
     public PeriodSpecFrequency getSpecFrequencyByPeriod(int period) {
@@ -22,9 +28,20 @@ public class RepresentationService {
         return buildPeriodSpecFrequency(period, rows);
     }
 
-
     public PeriodSpecFrequency getSpecFrequencyByPeriodAndDungeon(int period, int dungeon) {
         List<SpecFrequencyRow> rows = repository.findSpecFrequenciesByPeriodAndDungeon(period, dungeon);
+        return buildPeriodSpecFrequency(period, rows);
+    }
+
+    public PeriodSpecFrequency getSpecFrequencyByPeriodAndRole(int period, SpecRole role) {
+        List<Integer> specIds = catalogue.getSpecIdsByRole(role);
+        List<SpecFrequencyRow> rows = repository.findSpecFrequenciesByPeriodAndSpecIn(period, specIds);
+        return buildPeriodSpecFrequency(period, rows);
+    }
+
+    public PeriodSpecFrequency getSpecFrequencyByPeriodDungeonAndRole(int period, int dungeon, SpecRole role) {
+        List<Integer> specIds = catalogue.getSpecIdsByRole(role);
+        List<SpecFrequencyRow> rows = repository.findSpecFrequenciesByPeriodAndDungeonAndSpecIn(period, dungeon, specIds);
         return buildPeriodSpecFrequency(period, rows);
     }
 

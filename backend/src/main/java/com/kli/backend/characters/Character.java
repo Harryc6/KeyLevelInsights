@@ -1,6 +1,6 @@
 package com.kli.backend.characters;
 
-import com.kli.backend.blizzard.Region;
+import com.kli.backend.blizzard.enums.Region;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

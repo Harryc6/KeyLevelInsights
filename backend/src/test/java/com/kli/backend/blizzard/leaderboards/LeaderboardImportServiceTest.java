@@ -1,6 +1,7 @@
 package com.kli.backend.blizzard.leaderboards;
 
-import com.kli.backend.blizzard.Region;
+import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.leaderboards.dto.*;
 import com.kli.backend.runs.Run;
 import com.kli.backend.runs.RunRepository;
@@ -220,7 +221,7 @@ class LeaderboardImportServiceTest {
     private GroupMember member(String name, long id, int spec) {
         return new GroupMember(
                 new CharacterProfile(name, id, new Realm(null, 1080, realm)),
-                new Faction("ALLIANCE"), new SpecializationReference(null, spec));
+                new Faction("ALLIANCE"), new BlizzardIdReference(null, spec));
     }
 
     private DungeonGroup group(int sequence, List<GroupMember> members) {

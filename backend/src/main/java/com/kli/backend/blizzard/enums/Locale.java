@@ -1,4 +1,4 @@
-package com.kli.backend.blizzard;
+package com.kli.backend.blizzard.enums;
 
 public enum Locale {
     EN_US("en_US"),

@@ -1,5 +1,6 @@
 package com.kli.backend.representation;
 
+import com.kli.backend.blizzard.enums.SpecRole;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -16,10 +17,13 @@ public class RepresentationController {
     }
 
     @GetMapping
-    public PeriodSpecFrequency getSpecFrequencyByPeriod(@RequestParam("period") int period, @RequestParam(value = "dungeon", required = false) Integer dungeon) {
-        if (dungeon != null) {
-            return service.getSpecFrequencyByPeriodAndDungeon(period, dungeon);
-        }
+    public PeriodSpecFrequency getSpecFrequencyByPeriod(@RequestParam("period") int period,
+                                                        @RequestParam(value = "dungeon", required = false) Integer dungeon,
+                                                        @RequestParam(value = "role", required = false) SpecRole role) {
+
+        if (dungeon != null && role!=null) return service.getSpecFrequencyByPeriodDungeonAndRole(period, dungeon, role);
+        if (dungeon != null) return service.getSpecFrequencyByPeriodAndDungeon(period, dungeon);
+        if (role != null) return service.getSpecFrequencyByPeriodAndRole(period, role);
         return service.getSpecFrequencyByPeriod(period);
     }
 

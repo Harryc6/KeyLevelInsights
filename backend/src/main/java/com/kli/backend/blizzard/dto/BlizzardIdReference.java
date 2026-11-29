@@ -1,9 +1,8 @@
-package com.kli.backend.blizzard.leaderboards.dto;
+package com.kli.backend.blizzard.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.kli.backend.blizzard.dto.BlizzardHref;
 
-public record SpecializationReference(
+public record BlizzardIdReference(
         @JsonProperty("key")
         BlizzardHref key,
         @JsonProperty("id")

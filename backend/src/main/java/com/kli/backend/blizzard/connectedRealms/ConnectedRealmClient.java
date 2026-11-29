@@ -1,9 +1,9 @@
 package com.kli.backend.blizzard.connectedRealms;
 
 import com.kli.backend.blizzard.BlizzardApiClient;
-import com.kli.backend.blizzard.Locale;
-import com.kli.backend.blizzard.Namespace;
-import com.kli.backend.blizzard.Region;
+import com.kli.backend.blizzard.enums.Locale;
+import com.kli.backend.blizzard.enums.Namespace;
+import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.connectedRealms.dto.ConnectedRealmDetails;
 import com.kli.backend.blizzard.connectedRealms.dto.ConnectedRealmIndex;
 import org.springframework.stereotype.Component;

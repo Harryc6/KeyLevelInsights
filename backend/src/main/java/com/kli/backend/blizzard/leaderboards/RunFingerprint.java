@@ -1,6 +1,6 @@
 package com.kli.backend.blizzard.leaderboards;
 
-import com.kli.backend.blizzard.Region;
+import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.leaderboards.dto.DungeonGroup;
 
 import java.nio.charset.StandardCharsets;

@@ -1,9 +1,9 @@
 package com.kli.backend.blizzard.leaderboards;
 
 import com.kli.backend.blizzard.BlizzardApiClient;
-import com.kli.backend.blizzard.Locale;
-import com.kli.backend.blizzard.Namespace;
-import com.kli.backend.blizzard.Region;
+import com.kli.backend.blizzard.enums.Locale;
+import com.kli.backend.blizzard.enums.Namespace;
+import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardDetails;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardIndex;
 import org.springframework.stereotype.Component;

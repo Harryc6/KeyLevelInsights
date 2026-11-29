@@ -1,5 +1,8 @@
 package com.kli.backend.blizzard;
 
+import com.kli.backend.blizzard.enums.Locale;
+import com.kli.backend.blizzard.enums.Namespace;
+import com.kli.backend.blizzard.enums.Region;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;

@@ -1,6 +1,6 @@
 package com.kli.backend.characters;
 
-import com.kli.backend.blizzard.Region;
+import com.kli.backend.blizzard.enums.Region;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
