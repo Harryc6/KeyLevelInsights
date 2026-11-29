@@ -1,6 +1,8 @@
 package com.kli.backend.representation;
 
 import com.kli.backend.blizzard.enums.Region;
+import com.kli.backend.blizzard.enums.SpecRole;
+import com.kli.backend.blizzard.specializations.SpecializationCatalogue;
 import com.kli.backend.characters.Character;
 import com.kli.backend.characters.CharacterRepository;
 import com.kli.backend.characters.CharacterSpec;
@@ -13,6 +15,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockMakers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -23,8 +29,12 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -159,6 +169,40 @@ public class RepresentationServiceTest {
             assertEquals(new PeriodSpecFrequency(1088, levels), mapper.readValue(response, PeriodSpecFrequency.class),
                     "dungeon=" + example.dungeon());
         }
+    }
+
+    static Stream<Arguments> healerReportCases() {
+        return Stream.of(
+                Arguments.of(null, List.of(new SpecFrequency(65, 2), new SpecFrequency(270, 1))),
+                Arguments.of(16359, List.of(new SpecFrequency(65, 2))),
+                Arguments.of(250, List.of(new SpecFrequency(270, 1))),
+                Arguments.of(249, List.of()));
+    }
+
+    @ParameterizedTest(name = "Healer appearances in period 1088, dungeon={0}")
+    @MethodSource("healerReportCases")
+    void filtersHealerAppearancesByPeriodAndOptionalDungeon(Integer dungeon, List<SpecFrequency> expectedSpecs,
+                                                            @Autowired JsonMapper mapper) throws Exception {
+        // generateData() already adds a tank at +20 in dungeon 16359, period 1088.
+        CharacterSpec holy = saveCharacterSpec("Holyfixture", 65);
+        CharacterSpec mistweaver = saveCharacterSpec("Mistfixture", 270);
+        saveRunInDungeon("role-holy-first", 16359, 20, 1088, holy);
+        saveRunInDungeon("role-holy-second", 16359, 20, 1088, holy);
+        saveRunInDungeon("role-mistweaver", 250, 20, 1088, mistweaver);
+        saveRunInDungeon("role-holy-other-week", 16359, 20, 1089, holy);
+        flushAndClear();
+
+        var catalogue = mock(SpecializationCatalogue.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+        when(catalogue.getSpecIdsByRole(SpecRole.HEALER)).thenReturn(List.of(65, 270));
+        var controller = new RepresentationController(new RepresentationService(runParticipantRepository, catalogue));
+        var request = get("/api/representation").param("period", "1088").param("role", "HEALER");
+        if (dungeon != null) request.param("dungeon", dungeon.toString());
+        byte[] response = MockMvcBuilders.standaloneSetup(controller).build()
+                .perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+
+        List<KeyLevelSpecFrequency> levels = expectedSpecs.isEmpty() ? List.of() :
+                List.of(new KeyLevelSpecFrequency(20, expectedSpecs));
+        assertEquals(new PeriodSpecFrequency(1088, levels), mapper.readValue(response, PeriodSpecFrequency.class));
     }
 
     @Test
