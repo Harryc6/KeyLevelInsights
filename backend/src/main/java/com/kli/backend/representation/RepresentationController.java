@@ -1,12 +1,14 @@
 package com.kli.backend.representation;
 
 import com.kli.backend.blizzard.enums.SpecRole;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = "Representation")
 @RequestMapping("/api/representation")
 public class RepresentationController {
 
