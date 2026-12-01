@@ -9,7 +9,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -35,20 +37,28 @@ public class SpecializationCatalogue {
     @Profile("!test")
     public ApplicationRunner fetchSpecializations() {
         return _ -> {
-            SpecializationIndex index = client.fetchSpecializationIndex();
-            Map<SpecRole, List<Integer>> next = new EnumMap<>(SpecRole.class);
-            List<SpecializationDetails> specs = new ArrayList<>();
-            for (BlizzardNamedReference ref : index.specializations()) {
-                var details = client.fetchSpecialization(ref.key().href());
-                next.computeIfAbsent(details.role().type(), _ -> new ArrayList<>()).add(details.id());
-                specs.add(details);
+            try {
+                loadCatalogue();
+            } catch (RestClientException | OAuth2AuthorizationException e) {
+                log.warn("Could not refresh the specialization catalogue! Continuing startup", e);
             }
-
-            next.replaceAll((_, ids) -> List.copyOf(ids));
-            idsByRole = Map.copyOf(next);
-            this.specs = List.copyOf(specs);
-            log.info("Fetched specialization ids by role: {}", this.idsByRole);
         };
+    }
+
+    public void loadCatalogue() {
+        SpecializationIndex index = client.fetchSpecializationIndex();
+        Map<SpecRole, List<Integer>> next = new EnumMap<>(SpecRole.class);
+        List<SpecializationDetails> specs = new ArrayList<>();
+        for (BlizzardNamedReference ref : index.specializations()) {
+            var details = client.fetchSpecialization(ref.key().href());
+            next.computeIfAbsent(details.role().type(), _ -> new ArrayList<>()).add(details.id());
+            specs.add(details);
+        }
+
+        next.replaceAll((_, ids) -> List.copyOf(ids));
+        idsByRole = Map.copyOf(next);
+        this.specs = List.copyOf(specs);
+        log.info("Fetched specialization ids by role: {}", this.idsByRole);
     }
 
     public List<Integer> getSpecIdsByRole(SpecRole role) {
