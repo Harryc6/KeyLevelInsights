@@ -8,6 +8,9 @@ import com.kli.backend.blizzard.specializations.dto.SpecializationDetails;
 import com.kli.backend.blizzard.specializations.dto.SpecializationIndex;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockMakers;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.net.URI;
 import java.util.List;
@@ -40,6 +43,48 @@ class SpecializationCatalogueTest {
         assertThat(catalogue.getSpecIdsByRole(SpecRole.HEALER)).containsExactlyInAnyOrder(65, 9001);
         assertThat(catalogue.getSpecIdsByRole(SpecRole.TANK)).containsExactly(66);
         verifyNoMoreInteractions(client);
+    }
+
+    @Test
+    void skipsMissingDetailsAndContinuesLoadingLaterSpecializations() {
+        var healer = reference(65, "Holy");
+        var missing = reference(1496, "Witch");
+        var tank = reference(66, "Protection");
+        when(client.fetchSpecializationIndex()).thenReturn(new SpecializationIndex(null,
+                List.of(healer, missing, tank), List.of()));
+        var healerDetails = stubDetails(healer, SpecRole.HEALER);
+        when(client.fetchSpecialization(missing.key().href())).thenThrow(HttpClientErrorException.create(
+                HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null));
+        var tankDetails = stubDetails(tank, SpecRole.TANK);
+
+        catalogue.loadCatalogue();
+
+        verify(client).fetchSpecialization(missing.key().href());
+        assertThat(catalogue.getSpecs()).containsExactlyInAnyOrder(healerDetails, tankDetails);
+        assertThat(catalogue.getSpecIdsByRole(SpecRole.HEALER)).containsExactly(65);
+        assertThat(catalogue.getSpecIdsByRole(SpecRole.TANK)).containsExactly(66);
+        assertThat(catalogue.getSpecIdsByRole(SpecRole.DAMAGE)).isEmpty();
+    }
+
+    @Test
+    void allMissingDetailsLeaveTheCatalogueUnavailableOrPreserveItsLastSuccessfulLoad() {
+        var missing = reference(1496, "Witch");
+        var healer = reference(65, "Holy");
+        var missingIndex = new SpecializationIndex(null, List.of(missing), List.of());
+        var healerIndex = new SpecializationIndex(null, List.of(healer), List.of());
+        when(client.fetchSpecializationIndex()).thenReturn(missingIndex, healerIndex, missingIndex);
+        when(client.fetchSpecialization(missing.key().href())).thenThrow(HttpClientErrorException.create(
+                HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null));
+        var healerDetails = stubDetails(healer, SpecRole.HEALER);
+
+        catalogue.loadCatalogue(); // Cold start: the only detail returns 404.
+        assertThrows(IllegalStateException.class, catalogue::getSpecs);
+        assertThrows(IllegalStateException.class, () -> catalogue.getSpecIdsByRole(SpecRole.HEALER));
+
+        catalogue.loadCatalogue(); // Publish the healer catalogue.
+        catalogue.loadCatalogue(); // All details are missing again.
+        assertThat(catalogue.getSpecs()).containsExactly(healerDetails);
+        assertThat(catalogue.getSpecIdsByRole(SpecRole.HEALER)).containsExactly(65);
     }
 
     @Test
