@@ -40,8 +40,8 @@ class SpecializationCatalogueTest {
         verify(client).fetchSpecializationIndex();
         for (var ref : List.of(holy, newHealer, tank)) verify(client).fetchSpecialization(ref.key().href());
         assertThat(catalogue.getSpecs()).containsExactlyInAnyOrder(holyDetails, newDetails, tankDetails);
-        assertThat(catalogue.getSpecIdsByRole(SpecRole.HEALER)).containsExactlyInAnyOrder(65, 9001);
-        assertThat(catalogue.getSpecIdsByRole(SpecRole.TANK)).containsExactly(66);
+        assertThat(catalogue.getSpecIds(SpecRole.HEALER)).containsExactlyInAnyOrder(65, 9001);
+        assertThat(catalogue.getSpecIds(SpecRole.TANK)).containsExactly(66);
         verifyNoMoreInteractions(client);
     }
 
@@ -61,9 +61,9 @@ class SpecializationCatalogueTest {
 
         verify(client).fetchSpecialization(missing.key().href());
         assertThat(catalogue.getSpecs()).containsExactlyInAnyOrder(healerDetails, tankDetails);
-        assertThat(catalogue.getSpecIdsByRole(SpecRole.HEALER)).containsExactly(65);
-        assertThat(catalogue.getSpecIdsByRole(SpecRole.TANK)).containsExactly(66);
-        assertThat(catalogue.getSpecIdsByRole(SpecRole.DAMAGE)).isEmpty();
+        assertThat(catalogue.getSpecIds(SpecRole.HEALER)).containsExactly(65);
+        assertThat(catalogue.getSpecIds(SpecRole.TANK)).containsExactly(66);
+        assertThat(catalogue.getSpecIds(SpecRole.DAMAGE)).isEmpty();
     }
 
     @Test
@@ -79,25 +79,25 @@ class SpecializationCatalogueTest {
 
         catalogue.loadCatalogue(); // Cold start: the only detail returns 404.
         assertThrows(IllegalStateException.class, catalogue::getSpecs);
-        assertThrows(IllegalStateException.class, () -> catalogue.getSpecIdsByRole(SpecRole.HEALER));
+        assertThrows(IllegalStateException.class, () -> catalogue.getSpecIds(SpecRole.HEALER));
 
         catalogue.loadCatalogue(); // Publish the healer catalogue.
         catalogue.loadCatalogue(); // All details are missing again.
         assertThat(catalogue.getSpecs()).containsExactly(healerDetails);
-        assertThat(catalogue.getSpecIdsByRole(SpecRole.HEALER)).containsExactly(65);
+        assertThat(catalogue.getSpecIds(SpecRole.HEALER)).containsExactly(65);
     }
 
     @Test
     void distinguishesAnUnloadedCatalogueFromALoadedCatalogueWithoutHealers() throws Exception {
         assertThrows(IllegalStateException.class, catalogue::getSpecs);
-        assertThrows(IllegalStateException.class, () -> catalogue.getSpecIdsByRole(SpecRole.HEALER));
+        assertThrows(IllegalStateException.class, () -> catalogue.getSpecIds(SpecRole.HEALER));
 
         var tank = reference(66, "Protection");
         when(client.fetchSpecializationIndex()).thenReturn(new SpecializationIndex(null, List.of(tank), List.of()));
         stubDetails(tank, SpecRole.TANK);
         catalogue.fetchSpecializations().run(null);
 
-        assertThat(catalogue.getSpecIdsByRole(SpecRole.HEALER)).isEmpty();
+        assertThat(catalogue.getSpecIds(SpecRole.HEALER)).isEmpty();
     }
 
     private static BlizzardNamedReference reference(int id, String name) {

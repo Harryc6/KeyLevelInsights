@@ -23,26 +23,22 @@ public class RepresentationService {
         this.catalogue = catalogue;
     }
 
-    public PeriodSpecFrequency getSpecFrequencyByPeriod(int period) {
-        List<SpecFrequencyRow> rows = repository.findSpecFrequenciesByPeriod(period);
+    public PeriodSpecFrequency getSpecFrequencyByPeriodDungeonAndRole(int period, Integer dungeon, SpecRole role) {
+        List<Integer> specIds = role == null ? null : catalogue.getSpecIds(role);
+        List<SpecFrequencyRow> rows = specIds == null ?
+                repository.findSpecFrequenciesByPeriodAndDungeon(period, dungeon) : repository.findSpecFrequenciesByPeriodAndDungeonAndSpecIn(period, dungeon, specIds);
         return buildPeriodSpecFrequency(period, rows);
     }
 
-    public PeriodSpecFrequency getSpecFrequencyByPeriodAndDungeon(int period, int dungeon) {
-        List<SpecFrequencyRow> rows = repository.findSpecFrequenciesByPeriodAndDungeon(period, dungeon);
-        return buildPeriodSpecFrequency(period, rows);
-    }
+    public CompositionReport getCompositions(int period, int keyLevel, Integer dungeon) {
+        var rows = repository.findCompositionFrequenciesByPeriodAndKeyLevelAndDungeon(period, keyLevel, dungeon);
+        if (rows.isEmpty()) return new CompositionReport(period, keyLevel, dungeon, 0, 0, List.of());
 
-    public PeriodSpecFrequency getSpecFrequencyByPeriodAndRole(int period, SpecRole role) {
-        List<Integer> specIds = catalogue.getSpecIdsByRole(role);
-        List<SpecFrequencyRow> rows = repository.findSpecFrequenciesByPeriodAndSpecIn(period, specIds);
-        return buildPeriodSpecFrequency(period, rows);
-    }
-
-    public PeriodSpecFrequency getSpecFrequencyByPeriodDungeonAndRole(int period, int dungeon, SpecRole role) {
-        List<Integer> specIds = catalogue.getSpecIdsByRole(role);
-        List<SpecFrequencyRow> rows = repository.findSpecFrequenciesByPeriodAndDungeonAndSpecIn(period, dungeon, specIds);
-        return buildPeriodSpecFrequency(period, rows);
+        var first = rows.getFirst();
+        var entries = rows.stream()
+                .map(row -> new CompositionEntry(List.of(row.composition()), row.runs(), row.averageRating()))
+                .toList();
+        return new CompositionReport(period, keyLevel, dungeon, first.totalRuns(), first.distinctCompositions(), entries);
     }
 
     private static @NonNull PeriodSpecFrequency buildPeriodSpecFrequency(int period, List<SpecFrequencyRow> rows) {

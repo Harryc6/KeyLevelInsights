@@ -19,14 +19,17 @@ public class RepresentationController {
     }
 
     @GetMapping
-    public PeriodSpecFrequency getSpecFrequencyByPeriod(@RequestParam("period") int period,
-                                                        @RequestParam(value = "dungeon", required = false) Integer dungeon,
-                                                        @RequestParam(value = "role", required = false) SpecRole role) {
+    public PeriodSpecFrequency getSpecFrequency(@RequestParam("period") int period,
+                                                @RequestParam(value = "dungeon", required = false) Integer dungeon,
+                                                @RequestParam(value = "role", required = false) SpecRole role) {
+        return service.getSpecFrequencyByPeriodDungeonAndRole(period, dungeon, role);
+    }
 
-        if (dungeon != null && role!=null) return service.getSpecFrequencyByPeriodDungeonAndRole(period, dungeon, role);
-        if (dungeon != null) return service.getSpecFrequencyByPeriodAndDungeon(period, dungeon);
-        if (role != null) return service.getSpecFrequencyByPeriodAndRole(period, role);
-        return service.getSpecFrequencyByPeriod(period);
+    @GetMapping("/compositions")
+    public CompositionReport getCompositions(@RequestParam("period") int period,
+                                             @RequestParam("keyLevel") int keyLevel,
+                                             @RequestParam(value = "dungeon", required = false) Integer dungeon) {
+        return service.getCompositions(period, keyLevel, dungeon);
     }
 
 }

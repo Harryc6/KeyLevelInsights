@@ -83,7 +83,7 @@ public class RepresentationServiceTest {
 
     @Test
     void returnsSpecCountsForRequestedPeriod() {
-        PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriod(1088);
+        PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriodDungeonAndRole(1088, null, null);
 
         assertEquals(1088, report.period());
         assertEquals(1, report.keyLevelSpecFrequencies().size());
@@ -100,7 +100,7 @@ public class RepresentationServiceTest {
         saveRun("representation-repeat-third", 20, 1088, characterSpec);
         flushAndClear();
 
-        PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriod(1088);
+        PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriodDungeonAndRole(1088, null, null);
 
         assertEquals(new PeriodSpecFrequency(1088, List.of(
                 new KeyLevelSpecFrequency(20, List.of(new SpecFrequency(268, 3)))
@@ -118,7 +118,7 @@ public class RepresentationServiceTest {
         saveRun("representation-level-19", 19, 1088, mistweaver, secondElemental, firstElemental);
         flushAndClear();
 
-        PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriod(1088);
+        PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriodDungeonAndRole(1088, null, null);
 
         assertEquals(new PeriodSpecFrequency(1088, List.of(
                 new KeyLevelSpecFrequency(19, List.of(
@@ -139,7 +139,7 @@ public class RepresentationServiceTest {
         saveRun("representation-other-period", 20, 1089, characterSpec);
         flushAndClear();
 
-        PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriod(1088);
+        PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriodDungeonAndRole(1088, null, null);
 
         assertEquals(new PeriodSpecFrequency(1088, List.of(
                 new KeyLevelSpecFrequency(20, List.of(new SpecFrequency(268, 1)))
@@ -194,7 +194,7 @@ public class RepresentationServiceTest {
         flushAndClear();
 
         var catalogue = mock(SpecializationCatalogue.class, withSettings().mockMaker(MockMakers.SUBCLASS));
-        when(catalogue.getSpecIdsByRole(SpecRole.HEALER)).thenReturn(List.of(65, 270));
+        when(catalogue.getSpecIds(SpecRole.HEALER)).thenReturn(List.of(65, 270));
         var controller = new RepresentationController(new RepresentationService(runParticipantRepository, catalogue));
         var request = get("/api/representation").param("period", "1088").param("role", "HEALER");
         if (dungeon != null) request.param("dungeon", dungeon.toString());
@@ -204,6 +204,19 @@ public class RepresentationServiceTest {
         List<KeyLevelSpecFrequency> levels = expectedSpecs.isEmpty() ? List.of() :
                 List.of(new KeyLevelSpecFrequency(20, expectedSpecs));
         assertEquals(new PeriodSpecFrequency(1088, levels), mapper.readValue(response, PeriodSpecFrequency.class));
+    }
+
+    @Test
+    void distinguishesAnOmittedRoleFromARoleWithNoMatchingSpecializations() {
+        var catalogue = mock(SpecializationCatalogue.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+        when(catalogue.getSpecIds(SpecRole.HEALER)).thenReturn(List.of());
+        var service = new RepresentationService(runParticipantRepository, catalogue);
+
+        assertEquals(new PeriodSpecFrequency(1088, List.of(
+                new KeyLevelSpecFrequency(20, List.of(new SpecFrequency(268, 1))))),
+                service.getSpecFrequencyByPeriodDungeonAndRole(1088, 16359, null));
+        assertEquals(new PeriodSpecFrequency(1088, List.of()),
+                service.getSpecFrequencyByPeriodDungeonAndRole(1088, 16359, SpecRole.HEALER));
     }
 
     @Test
@@ -222,7 +235,7 @@ public class RepresentationServiceTest {
         saveRun("composition-other-level", 19, 1088, holy, guardian, elementalA, destruction, mistweaver);
         flushAndClear();
 
-        var rows = runParticipantRepository.findCompositionFrequenciesByPeriodAndKeyLevel(1088, 18);
+        var rows = runParticipantRepository.findCompositionFrequenciesByPeriodAndKeyLevelAndDungeon(1088, 18, null);
 
         assertEquals(2, rows.size());
         assertArrayEquals(new Integer[]{65, 104, 262, 262, 267}, rows.getFirst().composition());
@@ -247,7 +260,7 @@ public class RepresentationServiceTest {
         saveScoredRun("fury-high", 249, 18, 1088, 470, tank, healer, elemental, destruction, fury);
         flushAndClear();
 
-        var rows = runParticipantRepository.findCompositionFrequenciesByPeriodAndKeyLevel(1088, 18);
+        var rows = runParticipantRepository.findCompositionFrequenciesByPeriodAndKeyLevelAndDungeon(1088, 18, null);
 
         assertEquals(2, rows.size());
         assertEquals(2L, rows.getFirst().runs());
@@ -259,8 +272,53 @@ public class RepresentationServiceTest {
     }
 
     @Test
+    void returnsTopTenCompositionsWithTotalsForTheWholeDungeonSelection(
+            @Autowired RepresentationController controller, @Autowired JsonMapper mapper) throws Exception {
+        var holy = saveCharacterSpec("Holyfixture", 65);
+        var guardian = saveCharacterSpec("Bearfixture", 104);
+        var elementalA = saveCharacterSpec("Stormone", 262);
+        var elementalB = saveCharacterSpec("Stormtwo", 262);
+        // Spec 71 falls outside the overall top ten but must appear when filtering to dungeon 249.
+        var fifthSpecs = List.of(70, 71, 72, 73, 102, 103, 105, 250, 251, 252, 253);
+        for (int i = 0; i < fifthSpecs.size(); i++) {
+            var fifth = saveCharacterSpec("Fifth" + i, fifthSpecs.get(i));
+            saveScoredRun("top-ten-" + i, i < 2 ? 249 : 250, 18, 1088, 400 + i,
+                    holy, guardian, elementalA, elementalB, fifth);
+            if (i == 0) {
+                saveScoredRun("top-ten-repeat", 250, 18, 1088, 500, fifth, elementalB, elementalA, guardian, holy);
+            }
+        }
+        flushAndClear();
+
+        var mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        var route = "/api/representation/compositions";
+        var all = mapper.readValue(mvc.perform(get(route).param("period", "1088").param("keyLevel", "18"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray(), CompositionReport.class);
+        assertEquals(12, all.totalRuns());
+        assertEquals(11, all.distinctCompositions());
+        assertEquals(10, all.compositions().size());
+        assertEquals(new CompositionEntry(List.of(65, 70, 104, 262, 262), 2, 450), all.compositions().getFirst());
+        assertEquals(new CompositionEntry(List.of(65, 72, 104, 262, 262), 1, 402), all.compositions().getLast());
+        assertEquals(1088, all.period());
+        assertEquals(18, all.keyLevel());
+        Assertions.assertNull(all.dungeon());
+
+        var selected = mapper.readValue(mvc.perform(get(route).param("period", "1088").param("keyLevel", "18")
+                        .param("dungeon", "249"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray(), CompositionReport.class);
+        assertEquals(new CompositionReport(1088, 18, 249, 2, 2, List.of(
+                new CompositionEntry(List.of(65, 71, 104, 262, 262), 1, 401),
+                new CompositionEntry(List.of(65, 70, 104, 262, 262), 1, 400))), selected);
+
+        var empty = mapper.readValue(mvc.perform(get(route).param("period", "1088").param("keyLevel", "18")
+                        .param("dungeon", "399"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray(), CompositionReport.class);
+        assertEquals(new CompositionReport(1088, 18, 399, 0, 0, List.of()), empty);
+    }
+
+    @Test
     void returnsAnEmptyReportForAPeriodWithoutParticipants() {
-        PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriod(1089);
+        PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriodDungeonAndRole(1089, null, null);
 
         assertEquals(new PeriodSpecFrequency(1089, List.of()), report);
     }

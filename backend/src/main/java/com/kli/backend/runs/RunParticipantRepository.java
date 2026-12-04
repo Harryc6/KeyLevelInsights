@@ -16,10 +16,12 @@ public interface RunParticipantRepository extends JpaRepository<RunParticipant, 
         JOIN rp.run r
         JOIN rp.characterSpec cs
         WHERE r.period = :period
+            AND (CAST(:dungeon AS integer) IS NULL OR r.dungeon = :dungeon)
         GROUP BY r.level, cs.spec
         ORDER BY r.level, cs.spec
         """)
-    List<SpecFrequencyRow> findSpecFrequenciesByPeriod(@Param("period") int period);
+    List<SpecFrequencyRow> findSpecFrequenciesByPeriodAndDungeon(@Param("period") int period, @Param("dungeon") Integer dungeon);
+
 
     @Query("""
         SELECT new com.kli.backend.runs.SpecFrequencyRow(
@@ -28,37 +30,13 @@ public interface RunParticipantRepository extends JpaRepository<RunParticipant, 
         FROM RunParticipant rp
         JOIN rp.run r
         JOIN rp.characterSpec cs
-        WHERE r.period = :period AND r.dungeon = :dungeon
+        WHERE r.period = :period
+            AND (CAST(:dungeon AS integer) IS NULL OR r.dungeon = :dungeon)
+            AND cs.spec IN(:specs)
         GROUP BY r.level, cs.spec
         ORDER BY r.level, cs.spec
         """)
-    List<SpecFrequencyRow> findSpecFrequenciesByPeriodAndDungeon(@Param("period") int period, @Param("dungeon") int dungeon);
-
-    @Query("""
-        SELECT new com.kli.backend.runs.SpecFrequencyRow(
-            r.level, cs.spec, COUNT(rp)
-        )
-        FROM RunParticipant rp
-        JOIN rp.run r
-        JOIN rp.characterSpec cs
-        WHERE r.period = :period AND cs.spec IN(:specs)
-        GROUP BY r.level, cs.spec
-        ORDER BY r.level, cs.spec
-        """)
-    List<SpecFrequencyRow> findSpecFrequenciesByPeriodAndSpecIn(@Param("period") int period, @Param("specs") List<Integer> specs);
-
-    @Query("""
-        SELECT new com.kli.backend.runs.SpecFrequencyRow(
-            r.level, cs.spec, COUNT(rp)
-        )
-        FROM RunParticipant rp
-        JOIN rp.run r
-        JOIN rp.characterSpec cs
-        WHERE r.period = :period AND r.dungeon = :dungeon AND cs.spec IN(:specs)
-        GROUP BY r.level, cs.spec
-        ORDER BY r.level, cs.spec
-        """)
-    List<SpecFrequencyRow> findSpecFrequenciesByPeriodAndDungeonAndSpecIn(@Param("period") int period, @Param("dungeon") int dungeon, @Param("specs") List<Integer> specs);
+    List<SpecFrequencyRow> findSpecFrequenciesByPeriodAndDungeonAndSpecIn(@Param("period") int period, @Param("dungeon") Integer dungeon, @Param("specs") List<Integer> specs);
 
     @Query(value = """
         WITH per_run AS (
@@ -69,6 +47,7 @@ public interface RunParticipantRepository extends JpaRepository<RunParticipant, 
             JOIN character_specs cs ON cs.id = rp.character_spec_id
             WHERE r.period = :period
               AND r.level = :keyLevel
+              AND (CAST(:dungeon AS integer) IS NULL OR r.dungeon = :dungeon)
             GROUP BY r.id, r.rating
         )
         SELECT composition,
@@ -81,6 +60,7 @@ public interface RunParticipantRepository extends JpaRepository<RunParticipant, 
         ORDER BY runs DESC, AVG(rating) DESC, composition ASC
         LIMIT 10
         """, nativeQuery = true)
-    List<CompositionFrequencyRow> findCompositionFrequenciesByPeriodAndKeyLevel(@Param("period") int period, @Param("keyLevel") int keyLevel);
+    List<CompositionFrequencyRow> findCompositionFrequenciesByPeriodAndKeyLevelAndDungeon(
+            @Param("period") int period, @Param("keyLevel") int keyLevel, @Param("dungeon") Integer dungeon);
 
 }

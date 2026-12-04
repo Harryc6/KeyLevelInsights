@@ -79,7 +79,7 @@ public class SpecializationCatalogue {
         }
     }
 
-    public List<Integer> getSpecIdsByRole(SpecRole role) {
+    public List<Integer> getSpecIds(SpecRole role) {
         var snapshot = idsByRole;
         if (snapshot == null) throw new IllegalStateException("Specialization catalogue has not been loaded");
         return snapshot.getOrDefault(role, List.of());
