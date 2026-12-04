@@ -1,0 +1,8 @@
+{
+  "_links": {"self": {"href": "https://eu.api.blizzard.com/data/wow/mythic-keystone/season/?namespace=dynamic-eu"}},
+  "seasons": [
+    {"key": {"href": "https://eu.api.blizzard.com/data/wow/mythic-keystone/season/17?namespace=dynamic-eu"}, "id": 17},
+    {"key": {"href": "https://eu.api.blizzard.com/data/wow/mythic-keystone/season/18?namespace=dynamic-eu"}, "id": 18}
+  ],
+  "current_season": {"key": {"href": "https://eu.api.blizzard.com/data/wow/mythic-keystone/season/18?namespace=dynamic-eu"}, "id": 18}
+}

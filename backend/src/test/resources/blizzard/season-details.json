@@ -1,0 +1,10 @@
+{
+  "_links": {"self": {"href": "https://eu.api.blizzard.com/data/wow/mythic-keystone/season/18?namespace=dynamic-eu"}},
+  "id": 18,
+  "start_timestamp": 1786507200000,
+  "periods": [
+    {"key": {"href": "https://eu.api.blizzard.com/data/wow/mythic-keystone/period/1076?namespace=dynamic-eu"}, "id": 1076},
+    {"key": {"href": "https://eu.api.blizzard.com/data/wow/mythic-keystone/period/1077?namespace=dynamic-eu"}, "id": 1077}
+  ],
+  "season_name": "Example season"
+}
