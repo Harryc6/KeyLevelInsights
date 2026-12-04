@@ -1,6 +1,7 @@
 package com.kli.backend.blizzard;
 
 import com.kli.backend.blizzard.connectedRealms.ConnectedRealmCollectionService;
+import com.kli.backend.characters.CharacterSpecScoreService;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -31,9 +32,15 @@ public class RestClientConfig {
     }
 
     @Bean
-    @Profile("force-update")
+    @Profile("force-leaderboard-collection")
     public ApplicationRunner importAllRealmsLeaderboards(ConnectedRealmCollectionService collectionService) {
         return _ -> collectionService.updateAllLeaderboards();
+    }
+
+    @Bean
+    @Profile("force-spec-rating-update")
+    public ApplicationRunner updateAllSpecScores(CharacterSpecScoreService specScoreService) {
+        return _ -> specScoreService.updateAllSpecRatings();
     }
 
 }

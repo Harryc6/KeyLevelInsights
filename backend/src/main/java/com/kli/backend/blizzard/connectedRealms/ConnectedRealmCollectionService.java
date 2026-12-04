@@ -7,10 +7,13 @@ import com.kli.backend.blizzard.connectedRealms.dto.ConnectedRealmIndex;
 import com.kli.backend.blizzard.dto.BlizzardHref;
 import com.kli.backend.blizzard.leaderboards.ImportResult;
 import com.kli.backend.blizzard.leaderboards.LeaderboardCollectionService;
+import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.*;
@@ -33,7 +36,8 @@ public class ConnectedRealmCollectionService {
     }
 
     public void updateAllLeaderboards() {
-        log.info("Starting all realm collection");
+        log.info("Starting all realms leaderboard collection");
+        Instant start = Instant.now();
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             ExecutorCompletionService<ImportResult> completed = new ExecutorCompletionService<>(executor);
             Map<Future<ImportResult>, Region> pending = new HashMap<>();
@@ -45,6 +49,9 @@ public class ConnectedRealmCollectionService {
 
             processRegions(completed, pending);
         }
+        Instant end = Instant.now();
+        log.info("All realms leaderboard collection finished in {}",
+                DurationFormatUtils.formatDurationHMS(Duration.between(start, end).toMillis()));
     }
 
     private void processRegions(ExecutorCompletionService<ImportResult> completed, Map<Future<ImportResult>, Region> pending) {

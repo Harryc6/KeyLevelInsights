@@ -84,4 +84,12 @@
             USING (duration * INTERVAL '1 millisecond')
         </sql>
     </changeSet>
+    <changeSet id="2" author="Harry Carr">
+        <createIndex tableName="run_participants"
+                     indexName="idx_run_participants_character_spec_run">
+            <column name="character_spec_id"/>
+            <column name="run_id"/>
+        </createIndex>
+    </changeSet>
+
 </databaseChangeLog>

@@ -5,6 +5,7 @@ import com.kli.backend.runs.RunParticipantRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -19,12 +20,18 @@ public class CharacterUpdateService {
     }
 
     @Transactional
-    public void updateCharacterRating(long characterId, List<Integer> periodIds) {
+    public List<Double> updateCharacterRating(long characterId, List<Integer> periodIds) {
+        List<Double> ratingChange = new ArrayList<>();
         for (CharacterSpec spec : specRepository.getByCharacterId(characterId)) {
             double rating = participantRepository.findDungeonBests(spec.getId(), periodIds).stream()
                     .mapToDouble(DungeonRating::rating).sum();
-            spec.setRating(rating);
+            double delta = rating - spec.getRating();
+            if (delta != 0) {
+                ratingChange.add(delta);
+                spec.setRating(rating);
+            }
         }
+        return ratingChange;
     }
 
 }
