@@ -31,6 +31,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -206,6 +207,58 @@ public class RepresentationServiceTest {
     }
 
     @Test
+    void countsDistinctRunsByCompositionWithinTheRequestedPeriodAndKeyLevel() {
+        var holy = saveCharacterSpec("Holyfixture", 65);
+        var guardian = saveCharacterSpec("Bearfixture", 104);
+        var elementalA = saveCharacterSpec("Stormone", 262);
+        var elementalB = saveCharacterSpec("Stormtwo", 262);
+        var destruction = saveCharacterSpec("Flamefixture", 267);
+        var mistweaver = saveCharacterSpec("Mistfixture", 270);
+
+        saveRun("composition-a", 18, 1088, holy, guardian, elementalA, elementalB, destruction);
+        saveRun("composition-b", 18, 1088, destruction, elementalB, guardian, holy, elementalA);
+        saveRun("composition-c", 18, 1088, holy, guardian, elementalA, destruction, mistweaver);
+        saveRun("composition-other-period", 18, 1089, holy, guardian, elementalA, elementalB, destruction);
+        saveRun("composition-other-level", 19, 1088, holy, guardian, elementalA, destruction, mistweaver);
+        flushAndClear();
+
+        var rows = runParticipantRepository.findCompositionFrequenciesByPeriodAndKeyLevel(1088, 18);
+
+        assertEquals(2, rows.size());
+        assertArrayEquals(new Integer[]{65, 104, 262, 262, 267}, rows.getFirst().composition());
+        assertEquals(2L, rows.getFirst().runs());
+        assertArrayEquals(new Integer[]{65, 104, 262, 267, 270}, rows.getLast().composition());
+        assertEquals(1L, rows.getLast().runs());
+    }
+
+    @Test
+    void breaksCompositionFrequencyTiesByHighestAverageRunScore() {
+        var tank = saveCharacterSpec("Guardfixture", 104);
+        var healer = saveCharacterSpec("Holyfixture", 65);
+        var elemental = saveCharacterSpec("Stormfixture", 262);
+        var destruction = saveCharacterSpec("Flamefixture", 267);
+        var arms = saveCharacterSpec("Armsfixture", 71);
+        var fury = saveCharacterSpec("Furyfixture", 72);
+
+        // Arms has the best single run (500) and sorts first by spec ID, but averages only 450.
+        saveScoredRun("arms-low", 249, 18, 1088, 400, tank, healer, elemental, destruction, arms);
+        saveScoredRun("arms-high", 249, 18, 1088, 500, tank, healer, elemental, destruction, arms);
+        saveScoredRun("fury-low", 249, 18, 1088, 460, tank, healer, elemental, destruction, fury);
+        saveScoredRun("fury-high", 249, 18, 1088, 470, tank, healer, elemental, destruction, fury);
+        flushAndClear();
+
+        var rows = runParticipantRepository.findCompositionFrequenciesByPeriodAndKeyLevel(1088, 18);
+
+        assertEquals(2, rows.size());
+        assertEquals(2L, rows.getFirst().runs());
+        assertEquals(2L, rows.getLast().runs());
+        assertEquals(465.0, rows.getFirst().averageRating());
+        assertEquals(450.0, rows.getLast().averageRating());
+        assertArrayEquals(new Integer[]{65, 72, 104, 262, 267}, rows.getFirst().composition());
+        assertArrayEquals(new Integer[]{65, 71, 104, 262, 267}, rows.getLast().composition());
+    }
+
+    @Test
     void returnsAnEmptyReportForAPeriodWithoutParticipants() {
         PeriodSpecFrequency report = representationService.getSpecFrequencyByPeriod(1089);
 
@@ -222,10 +275,14 @@ public class RepresentationServiceTest {
     }
 
     private void saveRunInDungeon(String fingerprint, int dungeon, int level, int period, CharacterSpec... participants) {
+        saveScoredRun(fingerprint, dungeon, level, period, 480.9, participants);
+    }
+
+    private void saveScoredRun(String fingerprint, int dungeon, int level, int period, double rating, CharacterSpec... participants) {
         OffsetDateTime completed = OffsetDateTime.parse("2026-10-19T22:47:49.000Z");
         Duration duration = Duration.of(1933651L, ChronoUnit.MILLIS);
         Run run = runRepository.save(new Run(
-                dungeon, level, period, 480.9, duration, Region.EU, completed, fingerprint
+                dungeon, level, period, rating, duration, Region.EU, completed, fingerprint
         ));
         for (CharacterSpec participant : participants) {
             runParticipantRepository.save(new RunParticipant(run, participant));
