@@ -95,11 +95,10 @@ public class CharacterSpecScoreService {
         int specsChanged = 0;
         double ratingDelta = 0.0;
         while (true) {
-            for (Character character : characters) {
-                List<Double> characterRatingChange = updateService.updateCharacterRating(character.getId(), seasonPeriodIds);
-                specsChanged += characterRatingChange.size();
-                ratingDelta += characterRatingChange.stream().mapToDouble(Double::doubleValue).sum();
-            }
+            List<Long> characterIds = characters.getContent().stream().map(Character::getId).toList();
+            RatingUpdateResults pageChanges =  updateService.updateCharacterSpecs(characterIds, seasonPeriodIds);
+            specsChanged += pageChanges.specsChanged();
+            ratingDelta += pageChanges.ratingDelta();
             if (!characters.hasNext()) break;
             characters = characterRepository.findAllByRegion(region, characters.nextPageable());
         }

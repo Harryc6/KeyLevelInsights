@@ -62,17 +62,4 @@ public interface RunParticipantRepository extends JpaRepository<RunParticipant, 
         """, nativeQuery = true)
     List<CompositionFrequencyRow> findCompositionFrequenciesByPeriodAndKeyLevelAndDungeon(@Param("period") int period, @Param("keyLevel") int keyLevel, @Param("dungeon") Integer dungeon);
 
-        @Query("""
-        SELECT new com.kli.backend.runs.DungeonRating(
-            r.dungeon, MAX(r.rating)
-        )
-        FROM RunParticipant rp
-        JOIN rp.run r
-        WHERE rp.characterSpec.id = :characterSpecId
-            AND r.period IN :periodIds
-        GROUP BY r.dungeon
-        ORDER BY r.dungeon
-        """)
-    List<DungeonRating> findDungeonBests(@Param("characterSpecId") long characterSpecId, @Param("periodIds") List<Integer> periodIds);
-
 }

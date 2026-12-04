@@ -1,10 +1,8 @@
 package com.kli.backend.characters;
 
 import com.kli.backend.blizzard.enums.Region;
-import com.kli.backend.runs.DungeonRating;
 import com.kli.backend.runs.Run;
 import com.kli.backend.runs.RunParticipant;
-import com.kli.backend.runs.RunParticipantRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
@@ -24,40 +22,42 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @Transactional
 class CharacterSeasonScoreIntegrationTest {
     @PersistenceContext private EntityManager em;
-    @Autowired private RunParticipantRepository participants;
-    @Autowired private CharacterUpdateService updater;
+    @Autowired private CharacterSpecRepository specs;
 
     @Test
-    void sumsEachSpecsBestRunPerDungeonOnlyInExplicitSeasonPeriods() {
-        var druid = new Character("Druidfixture", "season-score-test", Region.EU);
-        var other = new Character("Otherfixture", "season-score-test", Region.EU);
-        em.persist(druid);
-        em.persist(other);
-        var resto = new CharacterSpec(druid, 105);
-        var feral = new CharacterSpec(druid, 103);
-        var otherResto = new CharacterSpec(other, 105);
+    void calculatesScoresForOnePageIncludingSpecsWithoutEligibleRuns() {
+        var first = new Character("Firstfixture", "page-score-test", Region.EU);
+        var second = new Character("Secondfixture", "page-score-test", Region.EU);
+        var outsidePage = new Character("Outsidefixture", "page-score-test", Region.EU);
+        em.persist(first);
+        em.persist(second);
+        em.persist(outsidePage);
+
+        var resto = new CharacterSpec(first, 105, 600);
+        var feral = new CharacterSpec(first, 103, 400);
+        var secondResto = new CharacterSpec(second, 105, 100);
+        var outsideResto = new CharacterSpec(outsidePage, 105, 50);
         em.persist(resto);
         em.persist(feral);
-        em.persist(otherResto);
+        em.persist(secondResto);
+        em.persist(outsideResto);
 
         recordRun(resto, 249, 100, 300);
         recordRun(resto, 249, 102, 310);
         recordRun(resto, 250, 100, 320);
-        recordRun(resto, 249, 101, 350); // Between the bounds, but not a member of this season.
-        recordRun(feral, 249, 102, 340);
-        recordRun(otherResto, 250, 102, 360);
+        recordRun(resto, 249, 101, 350);
+        recordRun(feral, 250, 101, 400); // Only an out-of-season run: still return this spec, with score zero.
+        recordRun(secondResto, 249, 102, 360);
+        recordRun(outsideResto, 249, 102, 500);
         em.flush();
         em.clear();
 
-        var periods = List.of(100, 102);
-        assertEquals(List.of(new DungeonRating(249, 310), new DungeonRating(250, 320)),
-                participants.findDungeonBests(resto.getId(), periods));
+        var rows = specs.findSeasonScoresForCharacters(List.of(first.getId(), second.getId()), List.of(100, 102));
 
-        updater.updateCharacterRating(druid.getId(), periods);
-        em.flush();
-        em.clear();
-        assertEquals(630.0, em.find(CharacterSpec.class, resto.getId()).getRating());
-        assertEquals(340.0, em.find(CharacterSpec.class, feral.getId()).getRating());
+        assertEquals(List.of(
+                new CharacterSpecScoreRow(first.getId(), resto.getId(), 600, 630),
+                new CharacterSpecScoreRow(first.getId(), feral.getId(), 400, 0),
+                new CharacterSpecScoreRow(second.getId(), secondResto.getId(), 100, 360)), rows);
     }
 
     private void recordRun(CharacterSpec spec, int dungeon, int period, int rating) {
