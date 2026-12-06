@@ -2,8 +2,8 @@ package com.kli.backend.blizzard.leaderboards;
 
 import com.kli.backend.blizzard.BlizzardApiClient;
 import com.kli.backend.blizzard.dto.BlizzardHref;
-import com.kli.backend.blizzard.dto.BlizzardIdReference;
-import com.kli.backend.blizzard.dto.BlizzardNamedReference;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
+import com.kli.backend.blizzard.dto.BlizzardNamedRef;
 import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.leaderboards.dto.*;
 import com.kli.backend.runs.Run;
@@ -284,8 +284,8 @@ class LeaderboardImportServiceTest {
 
     private GroupMember member(String name, long id, int spec, Realm homeRealm) {
         return new GroupMember(
-                new CharacterProfile(name, id, homeRealm),
-                new Faction("ALLIANCE"), new BlizzardIdReference(null, spec));
+                new CharacterShortRef(name, id, homeRealm),
+                new Faction("ALLIANCE"), new BlizzardIdRef(null, spec));
     }
 
     private DungeonGroup group(int sequence, List<GroupMember> members) {
@@ -318,7 +318,7 @@ class LeaderboardImportServiceTest {
         var base = URI.create("https://tw.api.blizzard.com/data/wow/connected-realm/7130/mythic-leaderboard/");
         var indexUri = base.resolve("index?namespace=dynamic-tw");
         var entries = List.of(166, 391, DUNGEON).stream()
-                .map(id -> new BlizzardNamedReference(new BlizzardHref(base.resolve(id + "/period/" + PERIOD + "?namespace=dynamic-tw")),
+                .map(id -> new BlizzardNamedRef(new BlizzardHref(base.resolve(id + "/period/" + PERIOD + "?namespace=dynamic-tw")),
                         "Dungeon " + id, id)).toList();
         when(api.fetchFromBlizzard(indexUri, LeaderboardIndex.class)).thenReturn(new LeaderboardIndex(null, entries));
         var group = group(0, party());

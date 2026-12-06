@@ -1,14 +1,14 @@
 package com.kli.backend.blizzard.leaderboards.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
 
 public record GroupMember(
         @JsonProperty("profile")
-        CharacterProfile profile,
+        CharacterShortRef profile,
         @JsonProperty("faction")
         Faction faction,
         @JsonProperty("specialization")
-        BlizzardIdReference spec
+        BlizzardIdRef spec
 ) {
 }

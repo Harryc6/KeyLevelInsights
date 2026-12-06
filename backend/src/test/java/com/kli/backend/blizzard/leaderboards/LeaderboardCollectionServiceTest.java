@@ -6,7 +6,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.dto.BlizzardHref;
-import com.kli.backend.blizzard.dto.BlizzardNamedReference;
+import com.kli.backend.blizzard.dto.BlizzardNamedRef;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardDetails;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardIndex;
 import org.junit.jupiter.api.Test;
@@ -100,9 +100,9 @@ class LeaderboardCollectionServiceTest {
         }
     }
 
-    private static BlizzardNamedReference entry(int dungeonId) {
+    private static BlizzardNamedRef entry(int dungeonId) {
         URI uri = URI.create("https://eu.api.blizzard.com/data/wow/connected-realm/1080/mythic-leaderboard/"
                 + dungeonId + "/period/1090?namespace=dynamic-eu");
-        return new BlizzardNamedReference(new BlizzardHref(uri), "Dungeon " + dungeonId, dungeonId);
+        return new BlizzardNamedRef(new BlizzardHref(uri), "Dungeon " + dungeonId, dungeonId);
     }
 }

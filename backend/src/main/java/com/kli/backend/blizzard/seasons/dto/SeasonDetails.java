@@ -2,7 +2,7 @@ package com.kli.backend.blizzard.seasons.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
 import com.kli.backend.blizzard.dto.BlizzardLinks;
 
 import java.time.Instant;
@@ -20,7 +20,7 @@ public record SeasonDetails(
         @JsonFormat(without = JsonFormat.Feature.READ_DATE_TIMESTAMPS_AS_NANOSECONDS)
         Instant seasonEnd,
         @JsonProperty("periods")
-        List<BlizzardIdReference> periods,
+        List<BlizzardIdRef> periods,
         @JsonProperty("season_name")
         String seasonName
 ) {

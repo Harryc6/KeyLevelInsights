@@ -1,6 +1,6 @@
 package com.kli.backend.blizzard.leaderboards;
 
-import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
 import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.leaderboards.dto.*;
 import org.junit.jupiter.api.Test;
@@ -113,15 +113,15 @@ class RunFingerprintTest {
     private static Stream<Arguments> changedMemberAddresses() {
         DungeonGroup group = sampleGroup();
         GroupMember original = group.members().getLast();
-        CharacterProfile profile = original.profile();
+        CharacterShortRef profile = original.profile();
         List<GroupMember> changedName = new ArrayList<>(group.members());
         changedName.set(4, new GroupMember(
-                new CharacterProfile("Otherstorm", profile.id(), profile.realm()),
+                new CharacterShortRef("Otherstorm", profile.id(), profile.realm()),
                 original.faction(), original.spec()
         ));
         List<GroupMember> changedRealm = new ArrayList<>(group.members());
         changedRealm.set(4, new GroupMember(
-                new CharacterProfile(profile.name(), profile.id(), new Realm(null, 549, "silvermoon")),
+                new CharacterShortRef(profile.name(), profile.id(), new Realm(null, 549, "silvermoon")),
                 original.faction(), original.spec()
         ));
         return Stream.of(
@@ -156,8 +156,8 @@ class RunFingerprintTest {
 
     private static GroupMember member(String name, long id, int specId) {
         return new GroupMember(
-                new CharacterProfile(name, id, new Realm(null, 1080, "khadgar")),
-                new Faction("ALLIANCE"), new BlizzardIdReference(null, specId)
+                new CharacterShortRef(name, id, new Realm(null, 1080, "khadgar")),
+                new Faction("ALLIANCE"), new BlizzardIdRef(null, specId)
         );
     }
 

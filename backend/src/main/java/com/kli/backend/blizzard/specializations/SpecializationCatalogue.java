@@ -1,6 +1,6 @@
 package com.kli.backend.blizzard.specializations;
 
-import com.kli.backend.blizzard.dto.BlizzardNamedReference;
+import com.kli.backend.blizzard.dto.BlizzardNamedRef;
 import com.kli.backend.blizzard.enums.SpecRole;
 import com.kli.backend.blizzard.specializations.dto.SpecializationDetails;
 import com.kli.backend.blizzard.specializations.dto.SpecializationIndex;
@@ -51,7 +51,7 @@ public class SpecializationCatalogue {
         SpecializationIndex index = client.fetchSpecializationIndex();
         Map<SpecRole, List<Integer>> next = new EnumMap<>(SpecRole.class);
         List<SpecializationDetails> specs = new ArrayList<>();
-        for (BlizzardNamedReference ref : index.specializations()) {
+        for (BlizzardNamedRef ref : index.specializations()) {
             SpecializationDetails details = fetchSpecializationDetails(ref);
             if (details == null) continue;
             next.computeIfAbsent(details.role().type(), _ -> new ArrayList<>()).add(details.id());
@@ -69,7 +69,7 @@ public class SpecializationCatalogue {
         log.info("Fetched specialization ids by role: {}", this.idsByRole);
     }
 
-    private @Nullable SpecializationDetails fetchSpecializationDetails(BlizzardNamedReference ref) {
+    private @Nullable SpecializationDetails fetchSpecializationDetails(BlizzardNamedRef ref) {
         try {
             return client.fetchSpecialization(ref.key().href());
         } catch (HttpClientErrorException.NotFound e) {

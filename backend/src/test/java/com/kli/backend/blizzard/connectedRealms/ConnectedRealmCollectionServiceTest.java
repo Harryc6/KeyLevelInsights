@@ -10,7 +10,7 @@ import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.connectedRealms.dto.ConnectedRealmDetails;
 import com.kli.backend.blizzard.connectedRealms.dto.ConnectedRealmIndex;
 import com.kli.backend.blizzard.dto.BlizzardHref;
-import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
 import com.kli.backend.blizzard.leaderboards.ImportResult;
 import com.kli.backend.blizzard.leaderboards.LeaderboardCollectionService;
 import com.kli.backend.blizzard.seasons.SeasonClient;
@@ -77,9 +77,9 @@ class ConnectedRealmCollectionServiceTest {
         var service = new ConnectedRealmCollectionService(client, leaderboards, seasonClient, seasonRepository, properties);
         when(seasonRepository.findDungeonIdsBySeasonId(seasonId)).thenReturn(dungeonIds);
         when(seasonClient.fetchSeason(seasonId, Region.EU)).thenReturn(new SeasonDetails(null, seasonId, null, null,
-                List.of(new BlizzardIdReference(null, 882), new BlizzardIdReference(null, 884)), null));
+                List.of(new BlizzardIdRef(null, 882), new BlizzardIdRef(null, 884)), null));
         when(seasonClient.fetchSeason(seasonId, Region.TW)).thenReturn(new SeasonDetails(null, seasonId, null, null,
-                List.of(new BlizzardIdReference(null, 883)), null));
+                List.of(new BlizzardIdRef(null, 883)), null));
         givenSingleRealm(Region.EU, 1080);
         givenSingleRealm(Region.TW, 5736);
         when(leaderboards.backfillLeaderboards(anyList(), anyInt(), any(Region.class), anyInt()))

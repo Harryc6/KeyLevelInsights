@@ -1,0 +1,249 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/emerald-dream/ekirn/specializations?namespace=profile-eu"
+    }
+  },
+  "specializations": [
+    {
+      "specialization": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/playable-specialization/270?namespace=static-12.1.7_71067-eu"
+        },
+        "name": "Mistweaver",
+        "id": 270
+      },
+      "pvp_talent_slots": [
+        {
+          "selected": {
+            "talent": {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/pvp-talent/5603?namespace=static-12.1.7_71067-eu"
+              },
+              "name": "Zen Spheres",
+              "id": 5603
+            },
+            "spell_tooltip": {
+              "spell": {
+                "key": {
+                  "href": "https://eu.api.blizzard.com/data/wow/spell/1243554?namespace=static-12.1.7_71067-eu"
+                },
+                "name": "Zen Spheres",
+                "id": 1243554
+              },
+              "description": "Soothing Mist, Crackling Jade Lightning, and Rising Sun Kick form a sphere of Hope or Despair above their targets. Only one of each sphere can be active at a time.\r\n\r\n Sphere of Hope: Increases your healing done to the target by 10%.\r\n Sphere of Despair: Target deals 3% less damage and takes 10% increased damage from all sources.\r\n",
+              "cast_time": "Passive"
+            }
+          },
+          "slot_number": 2
+        }
+      ],
+      "loadouts": [
+        {
+          "is_active": false,
+          "talent_loadout_code": "C4QAQnG51S19isUJoJoTeJ/IKDAAAAAAAgxwyMLjZx2MmZWWM2WWmxMbmZz2MjFmhZMDYwwMYmZmhZbwgFDAAAAwsMWmtZWmNbzsMbzMAAwghZGMDYMwywYGA",
+          "selected_class_talents": [
+            {
+              "id": 80691,
+              "rank": 1,
+              "tooltip": {
+                "talent": {
+                  "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/talent/106511?namespace=static-12.1.7_71067-eu"
+                  },
+                  "name": "Soothing Mist",
+                  "id": 106511
+                },
+                "spell_tooltip": {
+                  "spell": {
+                    "key": {
+                      "href": "https://eu.api.blizzard.com/data/wow/spell/115175?namespace=static-12.1.7_71067-eu"
+                    },
+                    "name": "Soothing Mist",
+                    "id": 115175
+                  },
+                  "description": "Heals the target for 361,604 over 9.3 sec. While channeling, Enveloping Mist and Vivify may be cast instantly on the target.\r\n\r\nFollows the target of your Enveloping Mist and Vivify.",
+                  "cast_time": "Channeled",
+                  "power_cost": "3,000 Mana per sec",
+                  "range": "40 yd range"
+                }
+              },
+              "default_points": 1
+            },
+            {
+              "id": 101231,
+              "rank": 1
+            }
+          ],
+          "selected_spec_talents": [
+            {
+              "id": 101134,
+              "rank": 1,
+              "tooltip": {
+                "talent": {
+                  "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/talent/129760?namespace=static-12.1.7_71067-eu"
+                  },
+                  "name": "Enveloping Mist",
+                  "id": 129760
+                },
+                "spell_tooltip": {
+                  "spell": {
+                    "key": {
+                      "href": "https://eu.api.blizzard.com/data/wow/spell/124682?namespace=static-12.1.7_71067-eu"
+                    },
+                    "name": "Enveloping Mist",
+                    "id": 124682
+                  },
+                  "description": "Wraps the target in healing mists, healing for 47,718 over 6 sec, and increasing healing received from your other spells by 10%. \r\n\r\nApplies Renewing Mist for 6 seconds to an ally within 40 yds.",
+                  "cast_time": "2 sec cast",
+                  "power_cost": "9,000 Mana",
+                  "range": "40 yd range"
+                }
+              }
+            }
+          ],
+          "selected_hero_talents": [
+            {
+              "id": 101222,
+              "rank": 1,
+              "tooltip": {
+                "talent": {
+                  "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/talent/129868?namespace=static-12.1.7_71067-eu"
+                  },
+                  "name": "Manifestation",
+                  "id": 129868
+                },
+                "spell_tooltip": {
+                  "spell": {
+                    "key": {
+                      "href": "https://eu.api.blizzard.com/data/wow/spell/450875?namespace=static-12.1.7_71067-eu"
+                    },
+                    "name": "Manifestation",
+                    "id": 450875
+                  },
+                  "description": "Chi Wave deals 50% increased damage and healing.",
+                  "cast_time": "Passive"
+                }
+              }
+            }
+          ],
+          "selected_class_talent_tree": {
+            "key": {
+              "href": "https://eu.api.blizzard.com/data/wow/talent-tree/1000?namespace=static-12.1.7_71067-eu"
+            },
+            "name": "Monk"
+          },
+          "selected_spec_talent_tree": {
+            "key": {
+              "href": "https://eu.api.blizzard.com/data/wow/talent-tree/1000/playable-specialization/270?namespace=static-12.1.7_71067-eu"
+            },
+            "name": "Mistweaver"
+          },
+          "selected_hero_talent_tree": {
+            "key": {
+              "href": "https://eu.api.blizzard.com/data/wow/talent-tree/1000/hero-talent/66?namespace=static-12.1.7_71067-eu"
+            },
+            "name": "Master of Harmony",
+            "id": 66
+          }
+        },
+        {
+          "is_active": true,
+          "talent_loadout_code": "C4QAQnG51S19isUJoJoTeJ/IKDAAAAAAAgBWmZZML2mxMz2mBmhZzMbLLzMWYMNjZADGAzMzMMbYGmlZCAAAAMLTbz2MLzitZ2mtZGQAwgxMzgZAjBWkxMA",
+          "selected_class_talents": [],
+          "selected_spec_talents": [],
+          "selected_hero_talents": [],
+          "selected_class_talent_tree": {
+            "key": {
+              "href": "https://eu.api.blizzard.com/data/wow/talent-tree/1000?namespace=static-12.1.7_71067-eu"
+            },
+            "name": "Monk"
+          },
+          "selected_spec_talent_tree": {
+            "key": {
+              "href": "https://eu.api.blizzard.com/data/wow/talent-tree/1000/playable-specialization/270?namespace=static-12.1.7_71067-eu"
+            },
+            "name": "Mistweaver"
+          },
+          "selected_hero_talent_tree": {
+            "key": {
+              "href": "https://eu.api.blizzard.com/data/wow/talent-tree/1000/hero-talent/64?namespace=static-12.1.7_71067-eu"
+            },
+            "name": "Conduit of the Celestials",
+            "id": 64
+          }
+        }
+      ]
+    },
+    {
+      "specialization": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/playable-specialization/268?namespace=static-12.1.7_71067-eu"
+        },
+        "name": "Brewmaster",
+        "id": 268
+      },
+      "pvp_talent_slots": [],
+      "loadouts": [
+        {
+          "is_active": true,
+          "talent_loadout_code": "CwQAQnG51S19isUJoJoTeJ/IKDAAAgZbzYGzYWmxGzMjBAAAAAAYZBDYGYGGbMYmZmxMbMzYmlhlNbbz2wsAAALzyYZ2mZZAAmtZxMzMLMsBmZmZYMGwAAG",
+          "selected_class_talents": [],
+          "selected_spec_talents": [],
+          "selected_hero_talents": [],
+          "selected_class_talent_tree": {
+            "key": {
+              "href": "https://eu.api.blizzard.com/data/wow/talent-tree/1000?namespace=static-12.1.7_71067-eu"
+            },
+            "name": "Monk"
+          },
+          "selected_spec_talent_tree": {
+            "key": {
+              "href": "https://eu.api.blizzard.com/data/wow/talent-tree/1000/playable-specialization/268?namespace=static-12.1.7_71067-eu"
+            },
+            "name": "Brewmaster"
+          },
+          "selected_hero_talent_tree": {
+            "key": {
+              "href": "https://eu.api.blizzard.com/data/wow/talent-tree/1000/hero-talent/66?namespace=static-12.1.7_71067-eu"
+            },
+            "name": "Master of Harmony",
+            "id": 66
+          }
+        }
+      ]
+    }
+  ],
+  "active_specialization": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/data/wow/playable-specialization/270?namespace=static-12.1.7_71067-eu"
+    },
+    "name": "Mistweaver",
+    "id": 270
+  },
+  "character": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/emerald-dream/ekirn?namespace=profile-eu"
+    },
+    "name": "Ekirn",
+    "id": 175115260,
+    "realm": {
+      "key": {
+        "href": "https://eu.api.blizzard.com/data/wow/realm/508?namespace=dynamic-eu"
+      },
+      "name": "Emerald Dream",
+      "id": 508,
+      "slug": "emerald-dream"
+    },
+    "slug": "ekirn"
+  },
+  "active_hero_talent_tree": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/data/wow/talent-tree/1000/hero-talent/64?namespace=static-12.1.7_71067-eu"
+    },
+    "name": "Conduit of the Celestials",
+    "id": 64
+  }
+}

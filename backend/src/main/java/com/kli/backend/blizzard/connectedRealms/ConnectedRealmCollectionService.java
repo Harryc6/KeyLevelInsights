@@ -4,7 +4,7 @@ import com.kli.backend.blizzard.DungeonCollectionProperties;
 import com.kli.backend.blizzard.connectedRealms.dto.ConnectedRealmDetails;
 import com.kli.backend.blizzard.connectedRealms.dto.ConnectedRealmIndex;
 import com.kli.backend.blizzard.dto.BlizzardHref;
-import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
 import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.leaderboards.ImportResult;
 import com.kli.backend.blizzard.leaderboards.LeaderboardCollectionService;
@@ -122,7 +122,7 @@ public class ConnectedRealmCollectionService {
     }
 
     private ImportResult backfillRegionSeason(Region region, int seasonId, List<Integer> dungeonIds) {
-        List<Integer> seasonPeriods = seasonClient.fetchSeason(seasonId, region).periods().stream().map(BlizzardIdReference::id).toList();
+        List<Integer> seasonPeriods = seasonClient.fetchSeason(seasonId, region).periods().stream().map(BlizzardIdRef::id).toList();
         if (seasonPeriods.isEmpty()) {
             log.warn("No season periods found for season {}", seasonId);
             return ImportResult.NONE;

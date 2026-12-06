@@ -5,7 +5,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.kli.backend.blizzard.DungeonCollectionProperties;
 import com.kli.backend.blizzard.dto.BlizzardHref;
-import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
 import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.seasons.SeasonClient;
 import com.kli.backend.blizzard.seasons.dto.SeasonDetails;
@@ -53,10 +53,10 @@ class CharacterSpecScoreServiceTest {
             when(pageSource.findAllByRegion(eq(Region.EU), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(character)));
             var seasons = mock(SeasonClient.class);
-            var season = new BlizzardIdReference(new BlizzardHref(URI.create("https://example.test/season/18")), 18);
+            var season = new BlizzardIdRef(new BlizzardHref(URI.create("https://example.test/season/18")), 18);
             when(seasons.fetchSeasonIndex(Region.EU)).thenReturn(new SeasonIndex(null, List.of(season), season));
             when(seasons.fetchSeason(season.key().href())).thenReturn(new SeasonDetails(null, 18, null, null,
-                    List.of(new BlizzardIdReference(null, 102)), "Fixture season"));
+                    List.of(new BlizzardIdRef(null, 102)), "Fixture season"));
             var service = new CharacterSpecScoreService(pageSource, seasons, updater,
                     new DungeonCollectionProperties(Set.of(Region.EU)));
 

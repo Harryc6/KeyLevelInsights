@@ -78,7 +78,7 @@ class LeaderboardDetailsJsonTest {
                 "https://eu.api.blizzard.com/data/wow/playable-specialization/71?namespace=static-12.1.5_70077-eu"
         ), member.spec().key().href());
 
-        CharacterProfile retrygr = leaderboard.groups().stream()
+        CharacterShortRef retrygr = leaderboard.groups().stream()
                 .flatMap(group -> group.members().stream())
                 .map(GroupMember::profile)
                 .filter(profile -> profile.id() == 225413629L)

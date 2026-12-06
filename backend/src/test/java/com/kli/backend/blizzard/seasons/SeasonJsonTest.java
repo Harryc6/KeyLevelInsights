@@ -1,6 +1,6 @@
 package com.kli.backend.blizzard.seasons;
 
-import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
 import com.kli.backend.blizzard.seasons.dto.SeasonDetails;
 import com.kli.backend.blizzard.seasons.dto.SeasonIndex;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ class SeasonJsonTest {
                 "https://eu.api.blizzard.com/data/wow/mythic-keystone/season/18?namespace=dynamic-eu"));
         assertThat(season.links().self().href()).isEqualTo(current.key().href());
         assertThat(season.id()).isEqualTo(current.id());
-        assertThat(season.periods()).extracting(BlizzardIdReference::id).containsExactlyInAnyOrder(1076, 1077);
+        assertThat(season.periods()).extracting(BlizzardIdRef::id).containsExactlyInAnyOrder(1076, 1077);
         assertThat(season.seasonStart()).isEqualTo(Instant.parse("2026-08-12T04:00:00Z"));
         assertThat(season.seasonEnd()).isNull();
     }

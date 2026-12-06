@@ -1,7 +1,7 @@
 package com.kli.backend.blizzard.leaderboards;
 
 import com.kli.backend.blizzard.enums.Region;
-import com.kli.backend.blizzard.leaderboards.dto.CharacterProfile;
+import com.kli.backend.blizzard.leaderboards.dto.CharacterShortRef;
 import com.kli.backend.blizzard.leaderboards.dto.DungeonGroup;
 import com.kli.backend.blizzard.leaderboards.dto.GroupMember;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardDetails;
@@ -130,7 +130,7 @@ public class LeaderboardImportService {
             addedRunCount++;
 
             for (GroupMember member : group.members()) {
-                CharacterProfile profile = member.profile();
+                CharacterShortRef profile = member.profile();
                 CharacterKey key = new CharacterKey(profile.realm().slug(), profile.name());
                 Character character = characters.get(key);
                 if (character == null) {

@@ -1,8 +1,8 @@
 package com.kli.backend.blizzard.specializations;
 
 import com.kli.backend.blizzard.dto.BlizzardHref;
-import com.kli.backend.blizzard.dto.BlizzardNamedReference;
-import com.kli.backend.blizzard.dto.BlizzardTypeReference;
+import com.kli.backend.blizzard.dto.BlizzardNamedRef;
+import com.kli.backend.blizzard.dto.BlizzardTypeRef;
 import com.kli.backend.blizzard.enums.SpecRole;
 import com.kli.backend.blizzard.specializations.dto.SpecializationDetails;
 import com.kli.backend.blizzard.specializations.dto.SpecializationIndex;
@@ -100,13 +100,13 @@ class SpecializationCatalogueTest {
         assertThat(catalogue.getSpecIds(SpecRole.HEALER)).isEmpty();
     }
 
-    private static BlizzardNamedReference reference(int id, String name) {
-        return new BlizzardNamedReference(new BlizzardHref(URI.create("https://example.test/spec/" + id)), name, id);
+    private static BlizzardNamedRef reference(int id, String name) {
+        return new BlizzardNamedRef(new BlizzardHref(URI.create("https://example.test/spec/" + id)), name, id);
     }
 
-    private SpecializationDetails stubDetails(BlizzardNamedReference ref, SpecRole role) {
+    private SpecializationDetails stubDetails(BlizzardNamedRef ref, SpecRole role) {
         var details = new SpecializationDetails(null, ref.id(), null, ref.name(), null, null,
-                new BlizzardTypeReference<>(role, role.name()));
+                new BlizzardTypeRef<>(role, role.name()));
         when(client.fetchSpecialization(ref.key().href())).thenReturn(details);
         return details;
     }

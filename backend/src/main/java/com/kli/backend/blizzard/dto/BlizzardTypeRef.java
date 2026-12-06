@@ -2,7 +2,7 @@ package com.kli.backend.blizzard.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-public record BlizzardTypeReference<T>(
+public record BlizzardTypeRef<T>(
         @JsonProperty("type")
         T type,
         @JsonProperty("name")

@@ -1,6 +1,6 @@
 package com.kli.backend.blizzard;
 
-import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -44,7 +44,7 @@ class BlizzardApiClientTest {
         expectGet(truncatedBody(new EOFException()));
         expectGet(withSuccess("{\"id\": 8}", MediaType.APPLICATION_JSON));
 
-        assertThat(client.fetchFromBlizzard(SEASON, BlizzardIdReference.class).id()).isEqualTo(8);
+        assertThat(client.fetchFromBlizzard(SEASON, BlizzardIdRef.class).id()).isEqualTo(8);
         server.verify();
         verify(limiter, times(2)).acquire();
     }
@@ -56,7 +56,7 @@ class BlizzardApiClientTest {
         expectGet(truncatedBody(new EOFException()));
         expectGet(truncatedBody(last));
 
-        var thrown = assertThrows(RestClientException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdReference.class));
+        var thrown = assertThrows(RestClientException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdRef.class));
         assertThat(thrown.getMessage()).contains("3 attempts", TARGET.toString());
         assertThat(thrown).hasCauseInstanceOf(RestClientException.class).hasRootCause(last);
         server.verify();
@@ -69,7 +69,7 @@ class BlizzardApiClientTest {
         expectGet(withStatus(status));
         expectGet(withSuccess("{\"id\": 8}", MediaType.APPLICATION_JSON));
 
-        assertThat(client.fetchFromBlizzard(SEASON, BlizzardIdReference.class).id()).isEqualTo(8);
+        assertThat(client.fetchFromBlizzard(SEASON, BlizzardIdRef.class).id()).isEqualTo(8);
         server.verify();
         verify(limiter, times(2)).acquire();
     }
@@ -80,7 +80,7 @@ class BlizzardApiClientTest {
         expectGet(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
         expectGet(withStatus(HttpStatus.INTERNAL_SERVER_ERROR).body("Downstream Error"));
 
-        var thrown = assertThrows(RestClientException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdReference.class));
+        var thrown = assertThrows(RestClientException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdRef.class));
         assertThat(thrown.getMessage()).contains("3 attempts", "HTTP 500", TARGET.toString());
         assertThat(thrown.getCause()).isInstanceOfSatisfying(RestClientResponseException.class, cause -> {
             assertThat(cause.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -96,7 +96,7 @@ class BlizzardApiClientTest {
         expectGet(truncatedBody(new EOFException()));
         expectGet(withStatus(HttpStatus.GATEWAY_TIMEOUT));
 
-        var thrown = assertThrows(RestClientException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdReference.class));
+        var thrown = assertThrows(RestClientException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdRef.class));
         assertThat(thrown.getMessage()).contains("3 attempts", "HTTP 504", TARGET.toString());
         server.verify();
         verify(limiter, times(3)).acquire();
@@ -109,7 +109,7 @@ class BlizzardApiClientTest {
             return truncatedBody(new EOFException()).createResponse(request);
         });
         try {
-            var thrown = assertThrows(IllegalStateException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdReference.class));
+            var thrown = assertThrows(IllegalStateException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdRef.class));
             assertThat(thrown).hasCauseInstanceOf(InterruptedException.class);
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
         } finally {
@@ -123,7 +123,7 @@ class BlizzardApiClientTest {
     @EnumSource(value = HttpStatus.class, names = {"NOT_FOUND", "UNAUTHORIZED", "FORBIDDEN", "TOO_MANY_REQUESTS", "NOT_IMPLEMENTED"})
     void otherHttpFailuresAreNotRetried(HttpStatus status) {
         expectGet(withStatus(status));
-        var thrown = assertThrows(RestClientResponseException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdReference.class));
+        var thrown = assertThrows(RestClientResponseException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdRef.class));
         assertThat(thrown.getStatusCode()).isEqualTo(status);
         server.verify();
         verify(limiter).acquire();
@@ -132,7 +132,7 @@ class BlizzardApiClientTest {
     @Test
     void malformedJsonWithoutTransportEofIsNotRetried() {
         expectGet(withSuccess("{\"id\":!}", MediaType.APPLICATION_JSON));
-        assertThrows(RestClientException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdReference.class));
+        assertThrows(RestClientException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdRef.class));
         server.verify();
         verify(limiter).acquire();
     }

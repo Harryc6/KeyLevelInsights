@@ -1,7 +1,7 @@
 package com.kli.backend.characters;
 
 import com.kli.backend.blizzard.DungeonCollectionProperties;
-import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
 import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.seasons.SeasonClient;
 import com.kli.backend.blizzard.seasons.dto.SeasonDetails;
@@ -84,7 +84,7 @@ public class CharacterSpecScoreService {
     private RatingUpdateResults updateRegionSpecScore(Region region) {
         SeasonIndex index = seasonClient.fetchSeasonIndex(region);
         SeasonDetails currentSeason = seasonClient.fetchSeason(index.currentSeason().key().href());
-        List<Integer> seasonPeriodIds = currentSeason.periods().stream().map(BlizzardIdReference::id).toList();
+        List<Integer> seasonPeriodIds = currentSeason.periods().stream().map(BlizzardIdRef::id).toList();
 
         // If there are no periods, there is no rating to update
         if (seasonPeriodIds.isEmpty()) {

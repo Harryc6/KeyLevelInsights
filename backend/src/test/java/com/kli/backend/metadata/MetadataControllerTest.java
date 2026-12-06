@@ -1,7 +1,7 @@
 package com.kli.backend.metadata;
 
-import com.kli.backend.blizzard.dto.BlizzardNamedReference;
-import com.kli.backend.blizzard.dto.BlizzardTypeReference;
+import com.kli.backend.blizzard.dto.BlizzardNamedRef;
+import com.kli.backend.blizzard.dto.BlizzardTypeRef;
 import com.kli.backend.blizzard.enums.SpecRole;
 import com.kli.backend.blizzard.specializations.SpecializationCatalogue;
 import com.kli.backend.blizzard.specializations.dto.SpecializationDetails;
@@ -39,7 +39,7 @@ class MetadataControllerTest {
     }
 
     private static SpecializationDetails protection(int specId, int classId, String className) {
-        return new SpecializationDetails(null, specId, new BlizzardNamedReference(null, className, classId),
-                "Protection", null, null, new BlizzardTypeReference<>(SpecRole.TANK, "Tank"));
+        return new SpecializationDetails(null, specId, new BlizzardNamedRef(null, className, classId),
+                "Protection", null, null, new BlizzardTypeRef<>(SpecRole.TANK, "Tank"));
     }
 }

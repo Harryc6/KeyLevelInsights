@@ -98,10 +98,12 @@ public class BlizzardApiClient {
 
     private static void validateBlizzardURI(URI uri) {
         String host = uri.getHost();
+        boolean allowedScheme = uri.getScheme().equalsIgnoreCase("https");
         boolean allowedHost = host != null && (host.endsWith(".api.blizzard.com") || "gateway.battlenet.com.cn".equalsIgnoreCase(host));
-        if (!uri.getScheme().equalsIgnoreCase("https")) throw new IllegalArgumentException("Unexpected Blizzard API URI: " + uri);
+        boolean allowedPath = uri.getPath().startsWith("/data/wow/") || uri.getPath().startsWith("/profile/wow/character/");
+        if (!allowedScheme) throw new IllegalArgumentException("Unexpected Blizzard API URI: " + uri);
         if (!allowedHost) throw new IllegalArgumentException("Unexpected Blizzard API URI: " + uri);
-        if (!uri.getPath().startsWith("/data/wow/")) throw new IllegalArgumentException("Unexpected Blizzard API URI: " + uri);
+        if (!allowedPath) throw new IllegalArgumentException("Unexpected Blizzard API URI: " + uri);
     }
 
     public URI buildUrl(String path, Region region, Namespace namespace, Locale locale) {
