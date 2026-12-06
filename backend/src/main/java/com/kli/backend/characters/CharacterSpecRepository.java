@@ -39,4 +39,28 @@ public interface CharacterSpecRepository extends JpaRepository<CharacterSpec, Lo
     List<CharacterSpecScoreRow> findSeasonScoresForCharacters(@Param("characterIds") List<Long> characterIds, @Param("periodIds") List<Integer> periodIds);
 
     List<CharacterSpec> findAllByCharacterIn(Collection<Character> characters);
+
+    @Query(value = """
+    WITH ranked AS (
+        SELECT cs.character_id,
+               c.name,
+               c.realm,
+               c.region,
+               cs.rating,
+               RANK() OVER (ORDER BY cs.rating DESC) AS score_rank,
+               COUNT(*) OVER () AS eligible_population
+        FROM character_specs cs
+        JOIN characters c ON c.id = cs.character_id
+        WHERE cs.spec = :specId
+          AND cs.rating > 0
+          AND c.region IN (:regions)
+    )
+    SELECT character_id, name, realm, region, rating,
+           score_rank, eligible_population
+    FROM ranked
+    WHERE score_rank <= CEIL(eligible_population * 0.01)
+    ORDER BY score_rank, character_id
+    """, nativeQuery = true)
+    List<RankedSpecEntry> findTopOnePercentBySpec(@Param("specId") int specId, @Param("regions") Collection<String> regions);
+
 }

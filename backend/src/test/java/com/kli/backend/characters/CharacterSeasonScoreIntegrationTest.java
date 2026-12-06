@@ -100,6 +100,40 @@ class CharacterSeasonScoreIntegrationTest {
         assertThat(updater.updateCharacterSpecs(page, periods).specsChanged()).isZero();
     }
 
+    @Test
+    void topOnePercentPoolsEnabledRegionsAndIncludesEveryTieAtTheCutoff() {
+        // Stand-in for Resto so existing live spec scores in the test DB cannot change the denominator.
+        int specId = -105;
+        var first = persistScore("Leader", Region.EU, specId, "4400");
+        var euTie = persistScore("EuTie", Region.EU, specId, "4350.12345");
+        var twTie = persistScore("TwTie", Region.TW, specId, "4350.123450");
+        persistScore("JustBelow", Region.TW, specId, "4350.12344999999999999");
+        for (int i = 0; i < 97; i++) {
+            persistScore("Member" + i, i % 2 == 0 ? Region.EU : Region.TW, specId, "4000");
+        }
+        persistScore("Unscored", Region.EU, specId, "0");
+        persistScore("DisabledRegion", Region.US, specId, "5000");
+        em.persist(new CharacterSpec(first, 103, new BigDecimal("6000")));
+        em.flush();
+        em.clear();
+
+        var rows = specs.findTopOnePercentBySpec(specId, List.of("eu", "tw"));
+
+        assertThat(rows).usingRecursiveComparison()
+                .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+                .isEqualTo(List.of(
+                        new RankedSpecEntry(first.getId(), "Leader", "cohort-test", "eu", new BigDecimal("4400"), 1, 101),
+                        new RankedSpecEntry(euTie.getId(), "EuTie", "cohort-test", "eu", new BigDecimal("4350.12345"), 2, 101),
+                        new RankedSpecEntry(twTie.getId(), "TwTie", "cohort-test", "tw", new BigDecimal("4350.12345"), 2, 101)));
+    }
+
+    private Character persistScore(String name, Region region, int specId, String score) {
+        var character = new Character(name, "cohort-test", region);
+        em.persist(character);
+        em.persist(new CharacterSpec(character, specId, new BigDecimal(score)));
+        return character;
+    }
+
     private void recordRun(CharacterSpec spec, int dungeon, int period, int rating) {
         recordRun(spec, dungeon, period, BigDecimal.valueOf(rating));
     }
