@@ -151,7 +151,7 @@ public class LeaderboardImportService {
                 participantRepository.save(new RunParticipant(run, spec));
             }
         }
-        return new ImportResult(addedRunCount, addedSpecCount, addedCharCount, 0);
+        return new ImportResult(addedRunCount, addedCharCount, addedSpecCount, 0);
     }
 
 }

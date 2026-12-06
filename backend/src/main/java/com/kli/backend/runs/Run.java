@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 
@@ -31,8 +32,8 @@ public class Run {
     private Integer period;
 
     @NotNull
-    @Column(name = "rating", nullable = false)
-    private Double rating;
+    @Column(name = "rating", nullable = false, columnDefinition = "numeric")
+    private BigDecimal rating;
 
     @NotNull
     @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
@@ -56,7 +57,7 @@ public class Run {
 
     }
 
-    public Run(Integer dungeon, Integer level, Integer period, Double rating, Duration duration, Region region, OffsetDateTime completed, String fingerprint) {
+    public Run(Integer dungeon, Integer level, Integer period, BigDecimal rating, Duration duration, Region region, OffsetDateTime completed, String fingerprint) {
         this.dungeon = dungeon;
         this.level = level;
         this.period = period;
@@ -95,11 +96,11 @@ public class Run {
         this.period = period;
     }
 
-    public Double getRating() {
+    public BigDecimal getRating() {
         return rating;
     }
 
-    public void setRating(Double rating) {
+    public void setRating(BigDecimal rating) {
         this.rating = rating;
     }
 

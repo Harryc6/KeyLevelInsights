@@ -1,9 +1,11 @@
 package com.kli.backend.runs;
 
+import java.math.BigDecimal;
+
 public record CompositionFrequencyRow(
         Integer[] composition,
         long runs,
-        double averageRating,
+        BigDecimal averageRating,
         long totalRuns,
         long distinctCompositions
 ) {}

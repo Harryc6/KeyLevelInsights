@@ -25,6 +25,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
@@ -68,7 +69,7 @@ public class RepresentationServiceTest {
     void generateData() {
         OffsetDateTime dateTime = OffsetDateTime.parse("2026-10-19T22:47:49.000Z");
         Duration duration = Duration.of(1933651L, ChronoUnit.MILLIS);
-        Run run = new Run(16359, 20, 1088, 480.9, duration, Region.EU, dateTime, "ABCDEFG");
+        Run run = new Run(16359, 20, 1088, new BigDecimal("480.9"), duration, Region.EU, dateTime, "ABCDEFG");
         Run savedRun = runRepository.save(run);
         Character character = new Character("Ekirn", "emerald-dream", Region.EU);
         Character savedCharacter = characterRepository.save(character);
@@ -253,11 +254,11 @@ public class RepresentationServiceTest {
         var arms = saveCharacterSpec("Armsfixture", 71);
         var fury = saveCharacterSpec("Furyfixture", 72);
 
-        // Arms has the best single run (500) and sorts first by spec ID, but averages only 450.
-        saveScoredRun("arms-low", 249, 18, 1088, 400, tank, healer, elemental, destruction, arms);
-        saveScoredRun("arms-high", 249, 18, 1088, 500, tank, healer, elemental, destruction, arms);
-        saveScoredRun("fury-low", 249, 18, 1088, 460, tank, healer, elemental, destruction, fury);
-        saveScoredRun("fury-high", 249, 18, 1088, 470, tank, healer, elemental, destruction, fury);
+        // Arms has the best single run and sorts first by spec ID, but has a lower decimal average.
+        saveScoredRun("arms-low", 249, 18, 1088, new BigDecimal("400.123456789012345678901"), tank, healer, elemental, destruction, arms);
+        saveScoredRun("arms-high", 249, 18, 1088, new BigDecimal("500.123456789012345678901"), tank, healer, elemental, destruction, arms);
+        saveScoredRun("fury-low", 249, 18, 1088, new BigDecimal("440.123456789012345678902"), tank, healer, elemental, destruction, fury);
+        saveScoredRun("fury-high", 249, 18, 1088, new BigDecimal("460.123456789012345678902"), tank, healer, elemental, destruction, fury);
         flushAndClear();
 
         var rows = runParticipantRepository.findCompositionFrequenciesByPeriodAndKeyLevelAndDungeon(1088, 18, null);
@@ -265,8 +266,8 @@ public class RepresentationServiceTest {
         assertEquals(2, rows.size());
         assertEquals(2L, rows.getFirst().runs());
         assertEquals(2L, rows.getLast().runs());
-        assertEquals(465.0, rows.getFirst().averageRating());
-        assertEquals(450.0, rows.getLast().averageRating());
+        assertEquals(0, new BigDecimal("450.123456789012345678902").compareTo(rows.getFirst().averageRating()));
+        assertEquals(0, new BigDecimal("450.123456789012345678901").compareTo(rows.getLast().averageRating()));
         assertArrayEquals(new Integer[]{65, 72, 104, 262, 267}, rows.getFirst().composition());
         assertArrayEquals(new Integer[]{65, 71, 104, 262, 267}, rows.getLast().composition());
     }
@@ -280,12 +281,13 @@ public class RepresentationServiceTest {
         var elementalB = saveCharacterSpec("Stormtwo", 262);
         // Spec 71 falls outside the overall top ten but must appear when filtering to dungeon 249.
         var fifthSpecs = List.of(70, 71, 72, 73, 102, 103, 105, 250, 251, 252, 253);
+        var fraction = new BigDecimal("0.1234567890123456789");
         for (int i = 0; i < fifthSpecs.size(); i++) {
             var fifth = saveCharacterSpec("Fifth" + i, fifthSpecs.get(i));
-            saveScoredRun("top-ten-" + i, i < 2 ? 249 : 250, 18, 1088, 400 + i,
+            saveScoredRun("top-ten-" + i, i < 2 ? 249 : 250, 18, 1088, BigDecimal.valueOf(400 + i).add(fraction),
                     holy, guardian, elementalA, elementalB, fifth);
             if (i == 0) {
-                saveScoredRun("top-ten-repeat", 250, 18, 1088, 500, fifth, elementalB, elementalA, guardian, holy);
+                saveScoredRun("top-ten-repeat", 250, 18, 1088, BigDecimal.valueOf(500).add(fraction), fifth, elementalB, elementalA, guardian, holy);
             }
         }
         flushAndClear();
@@ -297,8 +299,8 @@ public class RepresentationServiceTest {
         assertEquals(12, all.totalRuns());
         assertEquals(11, all.distinctCompositions());
         assertEquals(10, all.compositions().size());
-        assertEquals(new CompositionEntry(List.of(65, 70, 104, 262, 262), 2, 450), all.compositions().getFirst());
-        assertEquals(new CompositionEntry(List.of(65, 72, 104, 262, 262), 1, 402), all.compositions().getLast());
+        assertCompositionEquals(new CompositionEntry(List.of(65, 70, 104, 262, 262), 2, new BigDecimal("450.1234567890123456789")), all.compositions().getFirst());
+        assertCompositionEquals(new CompositionEntry(List.of(65, 72, 104, 262, 262), 1, new BigDecimal("402.1234567890123456789")), all.compositions().getLast());
         assertEquals(1088, all.period());
         assertEquals(18, all.keyLevel());
         Assertions.assertNull(all.dungeon());
@@ -306,9 +308,14 @@ public class RepresentationServiceTest {
         var selected = mapper.readValue(mvc.perform(get(route).param("period", "1088").param("keyLevel", "18")
                         .param("dungeon", "249"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray(), CompositionReport.class);
-        assertEquals(new CompositionReport(1088, 18, 249, 2, 2, List.of(
-                new CompositionEntry(List.of(65, 71, 104, 262, 262), 1, 401),
-                new CompositionEntry(List.of(65, 70, 104, 262, 262), 1, 400))), selected);
+        assertEquals(1088, selected.period());
+        assertEquals(18, selected.keyLevel());
+        assertEquals(249, selected.dungeon());
+        assertEquals(2, selected.totalRuns());
+        assertEquals(2, selected.distinctCompositions());
+        assertEquals(2, selected.compositions().size());
+        assertCompositionEquals(new CompositionEntry(List.of(65, 71, 104, 262, 262), 1, new BigDecimal("401.1234567890123456789")), selected.compositions().getFirst());
+        assertCompositionEquals(new CompositionEntry(List.of(65, 70, 104, 262, 262), 1, new BigDecimal("400.1234567890123456789")), selected.compositions().getLast());
 
         var empty = mapper.readValue(mvc.perform(get(route).param("period", "1088").param("keyLevel", "18")
                         .param("dungeon", "399"))
@@ -333,10 +340,10 @@ public class RepresentationServiceTest {
     }
 
     private void saveRunInDungeon(String fingerprint, int dungeon, int level, int period, CharacterSpec... participants) {
-        saveScoredRun(fingerprint, dungeon, level, period, 480.9, participants);
+        saveScoredRun(fingerprint, dungeon, level, period, new BigDecimal("480.9"), participants);
     }
 
-    private void saveScoredRun(String fingerprint, int dungeon, int level, int period, double rating, CharacterSpec... participants) {
+    private void saveScoredRun(String fingerprint, int dungeon, int level, int period, BigDecimal rating, CharacterSpec... participants) {
         OffsetDateTime completed = OffsetDateTime.parse("2026-10-19T22:47:49.000Z");
         Duration duration = Duration.of(1933651L, ChronoUnit.MILLIS);
         Run run = runRepository.save(new Run(
@@ -345,6 +352,12 @@ public class RepresentationServiceTest {
         for (CharacterSpec participant : participants) {
             runParticipantRepository.save(new RunParticipant(run, participant));
         }
+    }
+
+    private static void assertCompositionEquals(CompositionEntry expected, CompositionEntry actual) {
+        assertEquals(expected.specIds(), actual.specIds());
+        assertEquals(expected.runs(), actual.runs());
+        assertEquals(0, expected.averageRating().compareTo(actual.averageRating()));
     }
 
     private void flushAndClear() {

@@ -1,9 +1,14 @@
 package com.kli.backend.characters;
 
-public record RatingUpdateResults(int specsChanged, double ratingDelta) {
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
-    public double averageDelta() {
-        if (specsChanged == 0) return 0.0;
-        return ratingDelta / specsChanged;
+public record RatingUpdateResults(int specsChanged, BigDecimal ratingDelta) {
+
+    public BigDecimal averageDelta() {
+        if (specsChanged == 0) return BigDecimal.ZERO;
+        BigDecimal count = BigDecimal.valueOf(specsChanged);
+        return ratingDelta.divide(count, ratingDelta.scale(), RoundingMode.DOWN);
     }
+
 }

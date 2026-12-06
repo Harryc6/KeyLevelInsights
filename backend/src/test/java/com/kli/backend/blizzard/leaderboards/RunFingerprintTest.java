@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -149,7 +150,7 @@ class RunFingerprintTest {
                         member("Firststorm", 104, 262),
                         member("Secondstorm", 105, 262)
                 ),
-                new MythicRating(null, 488.3713)
+                new MythicRating(null, new BigDecimal("488.3713"))
         );
     }
 

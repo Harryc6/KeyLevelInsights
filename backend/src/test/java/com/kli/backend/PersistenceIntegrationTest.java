@@ -17,10 +17,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -76,7 +78,7 @@ public class PersistenceIntegrationTest {
         CharacterSpec reloaded = characterSpecRepository.findById(id).orElseThrow();
 
         assertEquals(268, reloaded.getSpec());
-        assertEquals(0, reloaded.getRating());
+        assertThat(reloaded.getRating()).isZero();
         assertEquals("Ekirn", reloaded.getCharacter().getName());
         assertEquals("emerald-dream", reloaded.getCharacter().getRealm());
         assertEquals(Region.EU, reloaded.getCharacter().getRegion());
@@ -86,7 +88,8 @@ public class PersistenceIntegrationTest {
     void savesAndReloadsRun() {
         OffsetDateTime dateTime = OffsetDateTime.parse("2026-10-19T22:47:49.000Z");
         Duration duration = Duration.of(1933651L, ChronoUnit.MILLIS);
-        Run run = new Run(16359, 20, 1088, 480.9, duration, Region.EU, dateTime, "ABCDEFG");
+        BigDecimal rating = new BigDecimal("480.90000000000000001");
+        Run run = new Run(16359, 20, 1088, rating, duration, Region.EU, dateTime, "ABCDEFG");
         Run saved = runRepository.saveAndFlush(run);
 
         Long id = saved.getId();
@@ -99,7 +102,7 @@ public class PersistenceIntegrationTest {
         assertEquals(16359, reloaded.getDungeon());
         assertEquals(20, reloaded.getLevel());
         assertEquals(1088, reloaded.getPeriod());
-        assertEquals(480.9, reloaded.getRating());
+        assertThat(reloaded.getRating()).isEqualByComparingTo(rating);
         assertEquals(duration, reloaded.getDuration());
         assertEquals(Region.EU, reloaded.getRegion());
         assertEquals(dateTime, reloaded.getCompleted());
@@ -110,7 +113,7 @@ public class PersistenceIntegrationTest {
     void savesAndReloadsRunParticipant() {
         OffsetDateTime dateTime = OffsetDateTime.parse("2026-10-19T22:47:49.000Z");
         Duration duration = Duration.of(1933651L, ChronoUnit.MILLIS);
-        Run run = new Run(16359, 20, 1088, 480.9, duration, Region.EU, dateTime, "ABCDEFG");
+        Run run = new Run(16359, 20, 1088, new BigDecimal("480.9"), duration, Region.EU, dateTime, "ABCDEFG");
         Run savedRun = runRepository.saveAndFlush(run);
         Character character = new Character("Ekirn", "emerald-dream", Region.EU);
         Character savedCharacter = characterRepository.saveAndFlush(character);
@@ -130,13 +133,13 @@ public class PersistenceIntegrationTest {
         assertEquals(16359, reloaded.getRun().getDungeon());
         assertEquals(20, reloaded.getRun().getLevel());
         assertEquals(1088, reloaded.getRun().getPeriod());
-        assertEquals(480.9, reloaded.getRun().getRating());
+        assertThat(reloaded.getRun().getRating()).isEqualByComparingTo("480.9");
         assertEquals(duration, reloaded.getRun().getDuration());
         assertEquals(Region.EU, reloaded.getRun().getRegion());
         assertEquals(dateTime, reloaded.getRun().getCompleted());
         assertEquals("ABCDEFG", reloaded.getRun().getFingerprint());
         assertEquals(268, reloaded.getCharacterSpec().getSpec());
-        assertEquals(0, reloaded.getCharacterSpec().getRating());
+        assertThat(reloaded.getCharacterSpec().getRating()).isZero();
         assertEquals("Ekirn", reloaded.getCharacterSpec().getCharacter().getName());
         assertEquals("emerald-dream", reloaded.getCharacterSpec().getCharacter().getRealm());
         assertEquals(Region.EU, reloaded.getCharacterSpec().getCharacter().getRegion());

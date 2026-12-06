@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -68,7 +69,7 @@ public class CharacterSpecScoreService {
                 try {
                     var result = future.get();
                     log.info("Specialization update for region={}: specUpdates={} totalDelta={} averageDelta={}",
-                            region, result.specsChanged(), result.ratingDelta(), result.averageDelta());
+                            region, result.specsChanged(), result.ratingDelta().toPlainString(), result.averageDelta().toPlainString());
                 } catch (ExecutionException e) {
                     log.error("Collection failed for region={}", region, e.getCause());
                 }
@@ -88,17 +89,17 @@ public class CharacterSpecScoreService {
         // If there are no periods, there is no rating to update
         if (seasonPeriodIds.isEmpty()) {
             log.warn("No periods found for region={}, skipping spec score update", region);
-            return new RatingUpdateResults(0, 0.0);
+            return new RatingUpdateResults(0, BigDecimal.ZERO);
         }
 
         Page<Character> characters = characterRepository.findAllByRegion(region, PageRequest.of(0, 500, Sort.by("id")));
         int specsChanged = 0;
-        double ratingDelta = 0.0;
+        BigDecimal ratingDelta = BigDecimal.ZERO;
         while (true) {
             List<Long> characterIds = characters.getContent().stream().map(Character::getId).toList();
             RatingUpdateResults pageChanges =  updateService.updateCharacterSpecs(characterIds, seasonPeriodIds);
             specsChanged += pageChanges.specsChanged();
-            ratingDelta += pageChanges.ratingDelta();
+            ratingDelta = ratingDelta.add(pageChanges.ratingDelta());
             if (!characters.hasNext()) break;
             characters = characterRepository.findAllByRegion(region, characters.nextPageable());
         }

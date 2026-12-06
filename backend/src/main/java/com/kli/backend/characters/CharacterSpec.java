@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.ColumnDefault;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "character_specs")
 public class CharacterSpec {
@@ -24,14 +26,14 @@ public class CharacterSpec {
 
     @NotNull
     @ColumnDefault("0")
-    @Column(name = "rating", nullable = false)
-    private double rating;
+    @Column(name = "rating", nullable = false, columnDefinition = "numeric")
+    private BigDecimal rating = BigDecimal.ZERO;
 
     public CharacterSpec() {
 
     }
 
-    public CharacterSpec(Character character, Integer spec, double rating) {
+    public CharacterSpec(Character character, Integer spec, BigDecimal rating) {
         this.character = character;
         this.spec = spec;
         this.rating = rating;
@@ -62,11 +64,11 @@ public class CharacterSpec {
         this.spec = spec;
     }
 
-    public double getRating() {
+    public BigDecimal getRating() {
         return rating;
     }
 
-    public void setRating(double rating) {
+    public void setRating(BigDecimal rating) {
         this.rating = rating;
     }
 }

@@ -11,11 +11,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CharacterSeasonScoreIntegrationTest {
     @PersistenceContext private EntityManager em;
     @Autowired private CharacterSpecRepository specs;
+    @Autowired private CharacterUpdateService updater;
 
     @Test
     void calculatesScoresForOnePageIncludingSpecsWithoutEligibleRuns() {
@@ -33,10 +35,10 @@ class CharacterSeasonScoreIntegrationTest {
         em.persist(second);
         em.persist(outsidePage);
 
-        var resto = new CharacterSpec(first, 105, 600);
-        var feral = new CharacterSpec(first, 103, 400);
-        var secondResto = new CharacterSpec(second, 105, 100);
-        var outsideResto = new CharacterSpec(outsidePage, 105, 50);
+        var resto = new CharacterSpec(first, 105, new BigDecimal("600"));
+        var feral = new CharacterSpec(first, 103, new BigDecimal("400"));
+        var secondResto = new CharacterSpec(second, 105, new BigDecimal("100"));
+        var outsideResto = new CharacterSpec(outsidePage, 105, new BigDecimal("50"));
         em.persist(resto);
         em.persist(feral);
         em.persist(secondResto);
@@ -54,14 +56,56 @@ class CharacterSeasonScoreIntegrationTest {
 
         var rows = specs.findSeasonScoresForCharacters(List.of(first.getId(), second.getId()), List.of(100, 102));
 
-        assertEquals(List.of(
-                new CharacterSpecScoreRow(first.getId(), resto.getId(), 600, 630),
-                new CharacterSpecScoreRow(first.getId(), feral.getId(), 400, 0),
-                new CharacterSpecScoreRow(second.getId(), secondResto.getId(), 100, 360)), rows);
+        assertThat(rows).usingRecursiveComparison()
+                .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+                .isEqualTo(List.of(
+                        new CharacterSpecScoreRow(first.getId(), resto.getId(), new BigDecimal("600"), new BigDecimal("630")),
+                        new CharacterSpecScoreRow(first.getId(), feral.getId(), new BigDecimal("400"), BigDecimal.ZERO),
+                        new CharacterSpecScoreRow(second.getId(), secondResto.getId(), new BigDecimal("100"), new BigDecimal("360"))));
+    }
+
+    @Test
+    void equivalentFractionalTotalsAcrossDungeonGroupingAndOrderDoNotTriggerUpdates() {
+        var first = new Character("Decimalfirst", "decimal-season-score-test", Region.EU);
+        var second = new Character("Decimalsecond", "decimal-season-score-test", Region.EU);
+        em.persist(first);
+        em.persist(second);
+        var expected = new BigDecimal("300.423456789012345678901");
+        var firstSpec = new CharacterSpec(first, 105, expected);
+        var secondSpec = new CharacterSpec(second, 105, new BigDecimal("300.42345678901234567890100"));
+        em.persist(firstSpec);
+        em.persist(secondSpec);
+
+        recordRun(firstSpec, 249, 102, new BigDecimal("0.1"));
+        recordRun(firstSpec, 250, 102, new BigDecimal("0.2"));
+        recordRun(firstSpec, 251, 102, new BigDecimal("300.123456789012345678901"));
+        recordRun(secondSpec, 251, 102, new BigDecimal("0.423456789012345678901"));
+        recordRun(secondSpec, 249, 102, new BigDecimal("300"));
+        em.flush();
+        em.clear();
+        var page = List.of(second.getId(), first.getId());
+        var periods = List.of(102);
+
+        assertThat(specs.findSeasonScoresForCharacters(page, periods))
+                .extracting(CharacterSpecScoreRow::calculatedRating)
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(expected, expected);
+        var changes = updater.updateCharacterSpecs(page, periods);
+        assertThat(changes.specsChanged()).isZero();
+        assertThat(changes.ratingDelta()).isZero();
+        em.flush();
+        em.clear();
+        assertThat(specs.findById(firstSpec.getId()).orElseThrow().getRating()).isEqualByComparingTo(expected);
+        assertThat(specs.findById(secondSpec.getId()).orElseThrow().getRating()).isEqualByComparingTo(expected);
+        assertThat(updater.updateCharacterSpecs(page, periods).specsChanged()).isZero();
     }
 
     private void recordRun(CharacterSpec spec, int dungeon, int period, int rating) {
-        var run = new Run(dungeon, 18, period, (double) rating, Duration.ofMinutes(30), Region.EU,
+        recordRun(spec, dungeon, period, BigDecimal.valueOf(rating));
+    }
+
+    private void recordRun(CharacterSpec spec, int dungeon, int period, BigDecimal rating) {
+        var run = new Run(dungeon, 18, period, rating, Duration.ofMinutes(30), Region.EU,
                 OffsetDateTime.parse("2026-10-19T22:47:49Z"), "season-score-test-" + spec.getId() + "-" + dungeon + "-" + period);
         em.persist(run);
         em.persist(new RunParticipant(run, spec));

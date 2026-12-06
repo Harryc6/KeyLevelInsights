@@ -14,11 +14,13 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -46,13 +48,13 @@ class CharacterPageScoreIntegrationTest {
             var second = new Character("Second", key, Region.EU);
             em.persist(first);
             em.persist(second);
-            var firstSpec = new CharacterSpec(first, 105, 300);
-            var offSpec = new CharacterSpec(first, 103, 135);
-            var secondSpec = new CharacterSpec(second, 105, 400);
+            var firstSpec = new CharacterSpec(first, 105, new BigDecimal("300"));
+            var offSpec = new CharacterSpec(first, 103, new BigDecimal("135"));
+            var secondSpec = new CharacterSpec(second, 105, new BigDecimal("400"));
             em.persist(firstSpec);
             em.persist(offSpec);
             em.persist(secondSpec);
-            var run = new Run(249, 18, 102, 310.0, Duration.ofMinutes(30), Region.EU,
+            var run = new Run(249, 18, 102, new BigDecimal("310"), Duration.ofMinutes(30), Region.EU,
                     OffsetDateTime.parse("2026-10-19T22:47:49Z"), key);
             em.persist(run);
             em.persist(new RunParticipant(run, firstSpec));
@@ -79,10 +81,10 @@ class CharacterPageScoreIntegrationTest {
     @Test
     void commitsScoresForBothCharactersAndReportsNoChangesOnReplay() {
         // +10 for the first main spec, -135 for the off-spec without a run, -90 for the second main spec.
-        assertEquals(new RatingUpdateResults(3, -215.0), updater.updateCharacterSpecs(page, periods));
+        assertChanges(3, "-215", updater.updateCharacterSpecs(page, periods));
         assertRatings(310, 0, 310);
 
-        assertEquals(new RatingUpdateResults(0, 0.0), updater.updateCharacterSpecs(page, periods));
+        assertChanges(0, "0", updater.updateCharacterSpecs(page, periods));
         assertRatings(310, 0, 310);
     }
 
@@ -101,9 +103,16 @@ class CharacterPageScoreIntegrationTest {
         assertRatings(300, 135, 400);
     }
 
-    private void assertRatings(double first, double off, double second) {
-        assertEquals(List.of(first, off, second), jdbc.queryForList(
+    private void assertRatings(long first, long off, long second) {
+        assertThat(jdbc.queryForList(
                 "SELECT rating FROM character_specs WHERE id IN (?, ?, ?) ORDER BY id",
-                Double.class, firstSpecId, offSpecId, secondSpecId));
+                BigDecimal.class, firstSpecId, offSpecId, secondSpecId))
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(BigDecimal.valueOf(first), BigDecimal.valueOf(off), BigDecimal.valueOf(second));
+    }
+
+    private void assertChanges(int changed, String delta, RatingUpdateResults result) {
+        assertEquals(changed, result.specsChanged());
+        assertThat(result.ratingDelta()).isEqualByComparingTo(delta);
     }
 }

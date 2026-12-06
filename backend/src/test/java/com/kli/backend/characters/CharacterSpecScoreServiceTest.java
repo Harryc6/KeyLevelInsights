@@ -18,6 +18,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
 import java.net.URI;
 import java.util.List;
 import java.util.Set;
@@ -28,6 +30,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -44,7 +48,7 @@ class CharacterSpecScoreServiceTest {
         var events = new ListAppender<ILoggingEvent>();
         try {
             // No runs in the new season: the old score should fall to zero exactly once.
-            var spec = specs.save(new CharacterSpec(character, 105, 300));
+            var spec = specs.save(new CharacterSpec(character, 105, new BigDecimal("300")));
             var pageSource = mock(CharacterRepository.class);
             when(pageSource.findAllByRegion(eq(Region.EU), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(character)));
@@ -64,13 +68,67 @@ class CharacterSpecScoreServiceTest {
 
             assertThat(events.list.stream().map(ILoggingEvent::getFormattedMessage)
                     .filter(line -> line.contains("specUpdates=")))
-                    .satisfiesExactly(first -> assertThat(first).contains("region=eu", "specUpdates=1 totalDelta=-300.0 "),
-                            replay -> assertThat(replay).contains("region=eu", "specUpdates=0 totalDelta=0.0 "));
+                    .satisfiesExactly(first -> assertThat(first).contains("region=eu").containsPattern("specUpdates=1 totalDelta=-300(?:\\.0+)? "),
+                            replay -> assertThat(replay).contains("region=eu").containsPattern("specUpdates=0 totalDelta=0(?:\\.0+)? "));
         } finally {
             logger.detachAppender(events);
             events.stop();
             specs.deleteAll(specs.getByCharacterId(character.getId()));
             characters.deleteById(character.getId());
         }
+    }
+
+    @Test
+    void ignoresScaleDifferencesButPersistsEveryNonzeroFractionalChange() {
+        var repository = mock(CharacterSpecRepository.class);
+        var spec = new CharacterSpec();
+        var ids = List.of(1L);
+        var periods = List.of(102);
+        when(repository.findSeasonScoresForCharacters(ids, periods)).thenReturn(List.of(
+                new CharacterSpecScoreRow(1, 11, new BigDecimal("0.30"), new BigDecimal("0.3000")),
+                new CharacterSpecScoreRow(1, 12, new BigDecimal("300.12345678901234567890"),
+                        new BigDecimal("300.12345678901234567891"))));
+        when(repository.getReferenceById(12L)).thenReturn(spec);
+
+        var result = new CharacterUpdateService(repository).updateCharacterSpecs(ids, periods);
+
+        assertThat(result.specsChanged()).isEqualTo(1);
+        assertThat(result.ratingDelta()).isEqualByComparingTo("0.00000000000000000001");
+        assertThat(spec.getRating()).isEqualByComparingTo("300.12345678901234567891");
+        verify(repository, never()).getReferenceById(11L);
+    }
+
+    @Test
+    void accumulatesDeltasExactlyRegardlessOfRowOrder() {
+        var repository = mock(CharacterSpecRepository.class);
+        var ids = List.of(1L);
+        var periods = List.of(102);
+        var large = new BigDecimal("10000000000000000000000000000000000000000");
+        var increase = new CharacterSpecScoreRow(1, 11, BigDecimal.ZERO, large);
+        var fraction = new CharacterSpecScoreRow(1, 12, BigDecimal.ZERO, new BigDecimal("0.123456789012345678901"));
+        var decrease = new CharacterSpecScoreRow(1, 13, large, BigDecimal.ZERO);
+        when(repository.findSeasonScoresForCharacters(ids, periods))
+                .thenReturn(List.of(increase, fraction, decrease), List.of(decrease, increase, fraction));
+        when(repository.getReferenceById(any())).thenAnswer(invocation -> new CharacterSpec());
+        var service = new CharacterUpdateService(repository);
+
+        var first = service.updateCharacterSpecs(ids, periods);
+        var reordered = service.updateCharacterSpecs(ids, periods);
+
+        assertThat(first.specsChanged()).isEqualTo(3);
+        assertThat(first.ratingDelta()).isEqualByComparingTo("0.123456789012345678901");
+        assertThat(reordered.ratingDelta()).isEqualByComparingTo(first.ratingDelta());
+    }
+
+    @Test
+    void reportsFractionalAndRepeatingMeansWithoutBinaryFloatingPoint() {
+        assertThat(new RatingUpdateResults(2, new BigDecimal("0.3")).averageDelta())
+                .isEqualByComparingTo("0.15");
+        assertThat(new RatingUpdateResults(2,
+                new BigDecimal("20000000000000000000000000000000000000000.246913578024691357802")).averageDelta())
+                .isEqualByComparingTo("10000000000000000000000000000000000000000.123456789012345678901");
+        assertThat(new RatingUpdateResults(3, BigDecimal.ONE).averageDelta())
+                .isEqualTo(BigDecimal.ONE.divide(BigDecimal.valueOf(3), MathContext.DECIMAL128));
+        assertThat(new RatingUpdateResults(0, BigDecimal.ZERO).averageDelta()).isZero();
     }
 }

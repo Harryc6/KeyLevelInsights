@@ -124,4 +124,13 @@
         <comment>Seed the Mythic Keystone dungeon catalogue and known season rotations, without assigning reset periods to seasons.</comment>
         <sqlFile path="004-season-dungeon-pools.sql" relativeToChangelogFile="true"/>
     </changeSet>
+
+    <changeSet id="5" author="Harry Carr">
+        <comment>Keep exact decimal ratings for dungeon bests and specialization totals.</comment>
+        <sql>
+            SET LOCAL extra_float_digits = 1;
+            ALTER TABLE runs ALTER COLUMN rating TYPE numeric USING rating::text::numeric;
+            ALTER TABLE character_specs ALTER COLUMN rating TYPE numeric USING rating::text::numeric;
+        </sql>
+    </changeSet>
 </databaseChangeLog>

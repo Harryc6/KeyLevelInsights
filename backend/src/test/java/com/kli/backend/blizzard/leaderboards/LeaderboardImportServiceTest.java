@@ -27,6 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.HttpClientErrorException;
 
 import java.net.URI;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -105,7 +106,7 @@ class LeaderboardImportServiceTest {
         assertEquals(DUNGEON, run.getDungeon());
         assertEquals(PERIOD, run.getPeriod());
         assertEquals(20, run.getLevel());
-        assertEquals(488.3713, run.getRating(), 0.000001);
+        assertThat(run.getRating()).isEqualByComparingTo("488.3713");
         assertEquals(DURATION, run.getDuration());
         assertEquals(COMPLETED, run.getCompleted().toInstant());
         assertEquals(Region.EU, run.getRegion());
@@ -289,7 +290,7 @@ class LeaderboardImportServiceTest {
 
     private DungeonGroup group(int sequence, List<GroupMember> members) {
         return new DungeonGroup(sequence + 1, Duration.ofMillis(1801995),
-                COMPLETED.plusMillis(sequence), 20, members, new MythicRating(null, 488.3713));
+                COMPLETED.plusMillis(sequence), 20, members, new MythicRating(null, new BigDecimal("488.3713")));
     }
 
     @Test

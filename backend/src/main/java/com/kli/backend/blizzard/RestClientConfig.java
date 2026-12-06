@@ -40,7 +40,7 @@ public class RestClientConfig {
     @Bean
     @Profile("force-season-leaderboard-collection")
     public ApplicationRunner importFinishedRealmsLeaderboards(ConnectedRealmCollectionService collectionService) {
-        return _ -> collectionService.updateSeasonLeaderboards(8);
+        return _ -> collectionService.updateSeasonLeaderboards(18);
     }
 
     @Bean

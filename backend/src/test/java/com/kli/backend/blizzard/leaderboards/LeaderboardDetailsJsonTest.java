@@ -15,6 +15,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -49,7 +50,13 @@ class LeaderboardDetailsJsonTest {
         assertEquals(20, group.level());
         assertEquals(Duration.ofMillis(1801995L), group.duration());
         assertEquals(Instant.ofEpochMilli(1794428383000L), group.completedTimestamp());
-        assertEquals(488.3713, group.mythicRating().rating());
+        assertThat(group.mythicRating().rating()).isEqualByComparingTo("488.3713");
+    }
+
+    @Test
+    void readsProviderRatingWithoutABinaryFloatingPointRoundTrip() {
+        var rating = jsonMapper.readValue("{\"rating\":488.37130000000000001}", MythicRating.class);
+        assertThat(rating.rating()).isEqualByComparingTo("488.37130000000000001");
     }
 
     @Test
