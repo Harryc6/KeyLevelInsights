@@ -92,4 +92,36 @@
         </createIndex>
     </changeSet>
 
+    <changeSet id="3" author="Harry Carr">
+        <createTable tableName="seasons">
+            <column name="id" type="int">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createTable tableName="dungeons">
+            <column name="id" type="int">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createTable tableName="season_dungeons">
+            <column name="season_id" type="int">
+                <constraints nullable="false" referencedTableName="seasons" referencedColumnNames="id" foreignKeyName="season_dungeons_season_id_fkey"/>
+            </column>
+            <column name="dungeon_id" type="int">
+                <constraints nullable="false" referencedTableName="dungeons" referencedColumnNames="id" foreignKeyName="season_dungeons_dungeon_id_fkey"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="season_dungeons" columnNames="season_id, dungeon_id" constraintName="season_dungeons_pkey"/>
+    </changeSet>
+
+    <changeSet id="4" author="Harry Carr">
+        <comment>Seed the Mythic Keystone dungeon catalogue and known season rotations, without assigning reset periods to seasons.</comment>
+        <sqlFile path="004-season-dungeon-pools.sql" relativeToChangelogFile="true"/>
+    </changeSet>
 </databaseChangeLog>

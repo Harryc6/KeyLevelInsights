@@ -1,6 +1,9 @@
 package com.kli.backend.blizzard.leaderboards;
 
+import com.kli.backend.blizzard.BlizzardApiClient;
+import com.kli.backend.blizzard.dto.BlizzardHref;
 import com.kli.backend.blizzard.dto.BlizzardIdReference;
+import com.kli.backend.blizzard.dto.BlizzardNamedReference;
 import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.leaderboards.dto.*;
 import com.kli.backend.runs.Run;
@@ -9,17 +12,26 @@ import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockMakers;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.client.HttpClientErrorException;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Optional;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,9 +39,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -60,7 +74,7 @@ class LeaderboardImportServiceTest {
     }
 
     // No test-level transaction: each call must commit or roll back through the service proxy.
-    // Cleanup is restricted to this test's unique realm and submitted run fingerprints.
+    // Cleanup is restricted to this test's unique home realms and submitted run fingerprints.
     @AfterEach
     void removeFixtureRecords() {
         if (fingerprints.isEmpty()) return;
@@ -74,10 +88,10 @@ class LeaderboardImportServiceTest {
             jdbc.update("DELETE FROM runs WHERE fingerprint IN (:fingerprints)", parameters);
             jdbc.update("""
                     DELETE FROM character_specs WHERE character_id IN (
-                        SELECT id FROM characters WHERE realm = :realm
+                        SELECT id FROM characters WHERE realm IN (:realms)
                     )
                     """, parameters);
-            jdbc.update("DELETE FROM characters WHERE realm = :realm", parameters);
+            jdbc.update("DELETE FROM characters WHERE realm IN (:realms)", parameters);
         });
     }
 
@@ -129,8 +143,32 @@ class LeaderboardImportServiceTest {
         switchedParty.set(2, member("Мейронигодх", 103, 72));
         DungeonGroup newRun = group(1, switchedParty);
 
-        assertEquals(new ImportResult(1, 0, 1), importGroups(Region.EU, newRun));
-        assertEquals(new ImportResult(0, 0, 0), importGroups(Region.EU, newRun));
+        assertEquals(new ImportResult(1, 0, 1, 0), importGroups(Region.EU, newRun));
+        assertEquals(ImportResult.NONE, importGroups(Region.EU, newRun));
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void skipsTheWholeGroupWithAMissingSpecButImportsItsCorrectedReplay(CapturedOutput output) {
+        var valid = group(0, party());
+        var correctedMembers = new ArrayList<>(party());
+        var fourth = member("Returnedmember", 206, 72);
+        correctedMembers.set(3, fourth);
+        var corrected = group(1, correctedMembers);
+        var incompleteMembers = new ArrayList<>(correctedMembers);
+        incompleteMembers.set(3, new GroupMember(fourth.profile(), fourth.faction(), null));
+        var incomplete = group(1, incompleteMembers);
+
+        assertEquals(new ImportResult(1, 5, 5, 0), importGroups(Region.TW, incomplete, valid));
+        assertCounts(1, 5, 5, 5);
+        assertParty(storedRun(valid, Region.TW), valid.members(), Region.TW);
+        assertThat(runRepository.findByFingerprint(RunFingerprint.generateFingerprint(incomplete, Region.TW, DUNGEON, PERIOD))).isEmpty();
+        assertThat(output.getAll().lines().filter(line -> line.contains("Skipping group with missing specialization")))
+                .singleElement().asString().contains("region=tw", "realm=1080", "dungeon=249", "period=1089", "rank=2", "level=20");
+
+        assertEquals(new ImportResult(1, 1, 1, 0), importGroups(Region.TW, valid, corrected));
+        assertCounts(2, 6, 6, 10);
+        assertParty(storedRun(corrected, Region.TW), corrected.members(), Region.TW);
     }
 
     @Test
@@ -140,7 +178,7 @@ class LeaderboardImportServiceTest {
 
         ImportResult result = importGroups(Region.EU, first, reordered);
 
-        assertEquals(new ImportResult(1, 5, 5), result);
+        assertEquals(new ImportResult(1, 5, 5, 0), result);
         assertCounts(1, 5, 5, 5);
         assertParty(storedRun(first, Region.EU), first.members(), Region.EU);
     }
@@ -166,6 +204,27 @@ class LeaderboardImportServiceTest {
         assertCounts(2, 5, 5, 10);
         assertEquals(original.runs().getFirst(), snapshot().runs().getFirst());
         assertParty(storedRun(next, Region.EU), next.members(), Region.EU);
+    }
+
+    @Test
+    void sameNameOnTwoHomeRealmsStaysDistinctWhenOneCharacterSwitchesSpec() {
+        var firstParty = new ArrayList<>(party());
+        firstParty.set(3, member("Storm", 104, 262));
+        firstParty.set(4, member("Storm", 105, 262, new Realm(null, 549, realm + "-other")));
+        var first = group(0, firstParty);
+        assertEquals(new ImportResult(1, 5, 5, 0), importGroups(Region.EU, first));
+
+        // Both Storms now exist in PostgreSQL. Only the first one changes spec.
+        var switchedParty = new ArrayList<>(firstParty);
+        switchedParty.set(3, member("Storm", 104, 263));
+        var second = group(1, switchedParty);
+        var third = group(2, switchedParty);
+        assertEquals(new ImportResult(2, 0, 1, 0), importGroups(Region.EU, second, third));
+
+        assertCounts(3, 5, 6, 15);
+        for (var run : List.of(first, second, third)) {
+            assertParty(storedRun(run, Region.EU), run.members(), Region.EU);
+        }
     }
 
     @Test
@@ -219,14 +278,61 @@ class LeaderboardImportServiceTest {
     }
 
     private GroupMember member(String name, long id, int spec) {
+        return member(name, id, spec, new Realm(null, 1080, realm));
+    }
+
+    private GroupMember member(String name, long id, int spec, Realm homeRealm) {
         return new GroupMember(
-                new CharacterProfile(name, id, new Realm(null, 1080, realm)),
+                new CharacterProfile(name, id, homeRealm),
                 new Faction("ALLIANCE"), new BlizzardIdReference(null, spec));
     }
 
     private DungeonGroup group(int sequence, List<GroupMember> members) {
         return new DungeonGroup(sequence + 1, Duration.ofMillis(1801995),
                 COMPLETED.plusMillis(sequence), 20, members, new MythicRating(null, 488.3713));
+    }
+
+    @Test
+    void historicalGapDoesNotHideAnEmptyBoardOrPreventAnotherDungeonsRunFromCommitting() {
+        var client = mock(LeaderboardClient.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+        var service = new LeaderboardCollectionService(client, importService);
+        var group = group(0, party());
+        fingerprints.add(RunFingerprint.generateFingerprint(group, Region.TW, DUNGEON, PERIOD));
+        var empty = new LeaderboardDetails(null, null, PERIOD, null, null, null, List.of(), List.of(), 391, "Streets");
+        var populated = new LeaderboardDetails(null, null, PERIOD, null, null, null, List.of(group), List.of(), DUNGEON, "Kings' Rest");
+        when(client.fetchHistoricalLeaderboard(7130, 166, PERIOD, Region.TW)).thenReturn(Optional.empty());
+        when(client.fetchHistoricalLeaderboard(7130, 391, PERIOD, Region.TW)).thenReturn(Optional.of(empty));
+        when(client.fetchHistoricalLeaderboard(7130, DUNGEON, PERIOD, Region.TW)).thenReturn(Optional.of(populated));
+
+        var result = service.backfillLeaderboards(List.of(166, 391, DUNGEON), 7130, Region.TW, PERIOD);
+
+        assertEquals(new ImportResult(1, 5, 5, 1), result);
+        assertParty(storedRun(group, Region.TW), group.members(), Region.TW);
+    }
+
+    @Test
+    void missingAdvertisedBoardDoesNotHideAnEmptyBoardOrPreventAnotherDungeonsRunFromCommitting() {
+        var api = mock(BlizzardApiClient.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+        var service = new LeaderboardCollectionService(new LeaderboardClient(api), importService);
+        var base = URI.create("https://tw.api.blizzard.com/data/wow/connected-realm/7130/mythic-leaderboard/");
+        var indexUri = base.resolve("index?namespace=dynamic-tw");
+        var entries = List.of(166, 391, DUNGEON).stream()
+                .map(id -> new BlizzardNamedReference(new BlizzardHref(base.resolve(id + "/period/" + PERIOD + "?namespace=dynamic-tw")),
+                        "Dungeon " + id, id)).toList();
+        when(api.fetchFromBlizzard(indexUri, LeaderboardIndex.class)).thenReturn(new LeaderboardIndex(null, entries));
+        var group = group(0, party());
+        fingerprints.add(RunFingerprint.generateFingerprint(group, Region.TW, DUNGEON, PERIOD));
+        var empty = new LeaderboardDetails(null, null, PERIOD, null, null, null, List.of(), List.of(), 391, "Streets");
+        var populated = new LeaderboardDetails(null, null, PERIOD, null, null, null, List.of(group), List.of(), DUNGEON, "Kings' Rest");
+        when(api.fetchFromBlizzard(entries.get(0).key().href(), LeaderboardDetails.class))
+                .thenThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null));
+        when(api.fetchFromBlizzard(entries.get(1).key().href(), LeaderboardDetails.class)).thenReturn(empty);
+        when(api.fetchFromBlizzard(entries.get(2).key().href(), LeaderboardDetails.class)).thenReturn(populated);
+
+        var result = service.updateLeaderboards(indexUri, 7130, Region.TW);
+
+        assertEquals(new ImportResult(1, 5, 5, 1), result);
+        assertParty(storedRun(group, Region.TW), group.members(), Region.TW);
     }
 
     private ImportResult importGroups(Region region, DungeonGroup... groups) {
@@ -237,7 +343,7 @@ class LeaderboardImportServiceTest {
                 null, new MapInfo("Kings' Rest", 1762), PERIOD,
                 Instant.parse("2026-11-11T04:00:00Z"), Instant.parse("2026-11-18T03:59:59Z"),
                 null, List.of(groups), List.of(), DUNGEON, "Kings' Rest");
-        return importService.importLeaderboard(leaderboard, region);
+        return importService.importLeaderboard(leaderboard, 1080, region);
     }
 
     private Run storedRun(DungeonGroup group, Region region) {
@@ -272,18 +378,18 @@ class LeaderboardImportServiceTest {
     }
 
     private Map<String, Object> parameters() {
-        return Map.of("realm", realm, "fingerprints", fingerprints);
+        return Map.of("realms", List.of(realm, realm + "-other"), "fingerprints", fingerprints);
     }
 
     private DatabaseState snapshot() {
         Map<String, Object> parameters = parameters();
         return new DatabaseState(
                 jdbc.queryForList("SELECT * FROM runs WHERE fingerprint IN (:fingerprints) ORDER BY id", parameters),
-                jdbc.queryForList("SELECT * FROM characters WHERE realm = :realm ORDER BY id", parameters),
+                jdbc.queryForList("SELECT * FROM characters WHERE realm IN (:realms) ORDER BY id", parameters),
                 jdbc.queryForList("""
                         SELECT cs.* FROM character_specs cs
                         JOIN characters c ON c.id = cs.character_id
-                        WHERE c.realm = :realm ORDER BY cs.id
+                        WHERE c.realm IN (:realms) ORDER BY cs.id
                         """, parameters),
                 jdbc.queryForList("""
                         SELECT rp.* FROM run_participants rp

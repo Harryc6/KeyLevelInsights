@@ -21,7 +21,7 @@ public class BlizzardSchedular {
 
     @Scheduled(cron = "${kli.dungeon.collection.cron:-}", zone = "UTC")
     public void dungeonRunImport() {
-        collectionService.updateAllLeaderboards();
+        collectionService.updateLeaderboards();
     }
 
     @Scheduled(cron = "${kli.spec.rating.cron:-}", zone = "UTC")

@@ -4,12 +4,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 public interface CharacterSpecRepository extends JpaRepository<CharacterSpec, Long> {
-
-    Optional<CharacterSpec> findByCharacterAndSpec(Character character, Integer spec);
 
     List<CharacterSpec> getByCharacterId(Long characterId);
 
@@ -39,4 +37,6 @@ public interface CharacterSpecRepository extends JpaRepository<CharacterSpec, Lo
         ORDER BY ps.character_id, ps.id
         """, nativeQuery = true)
     List<CharacterSpecScoreRow> findSeasonScoresForCharacters(@Param("characterIds") List<Long> characterIds, @Param("periodIds") List<Integer> periodIds);
+
+    List<CharacterSpec> findAllByCharacterIn(Collection<Character> characters);
 }

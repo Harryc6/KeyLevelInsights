@@ -1,7 +1,6 @@
 package com.kli.backend.blizzard.leaderboards;
 
 import com.kli.backend.blizzard.enums.Region;
-import com.kli.backend.blizzard.dto.BlizzardNamedReference;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardDetails;
 import com.kli.backend.blizzard.leaderboards.dto.LeaderboardIndex;
 import org.slf4j.Logger;
@@ -11,8 +10,10 @@ import org.springframework.stereotype.Service;
 import java.net.URI;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.*;
-import java.util.function.BinaryOperator;
+import java.util.function.Function;
 
 @Service
 public class LeaderboardCollectionService {
@@ -30,77 +31,66 @@ public class LeaderboardCollectionService {
 
     public ImportResult updateLeaderboards(int realmId, Region region) {
         LeaderboardIndex index = client.fetchLeaderboardIndex(realmId, region);
-        return processLeaderboardsUpdate(index, realmId, region);
+        return importTargets(index.leaderboards(), ref -> client.fetchLeaderboard(ref.key().href()), realmId, region);
     }
 
     public ImportResult updateLeaderboards(URI uri, int realmId, Region region) {
         LeaderboardIndex index = client.fetchLeaderboardIndex(uri);
-        return processLeaderboardsUpdate(index, realmId, region);
+        return importTargets(index.leaderboards(), ref -> client.fetchLeaderboard(ref.key().href()), realmId, region);
     }
 
-    private ImportResult processLeaderboardsUpdate(LeaderboardIndex index, int realmId, Region region) {
-        ImportResult sum = new ImportResult(0, 0, 0);
+    public ImportResult backfillLeaderboards(List<Integer> dungeonIds, int realmId, Region region, int period) {
+        ImportResult result = importTargets(dungeonIds, dungeonId -> client.fetchHistoricalLeaderboard(realmId, dungeonId, period, region), realmId, region);
+
+        if (result.unavailableBoards() > 0) {
+            log.warn("Historical leaderboard gaps: region={} realm={} period={} unavailableBoards={}/{}",
+                    region, realmId, period, result.unavailableBoards(), dungeonIds.size());
+        }
+        return result;
+    }
+
+    private <T> ImportResult importTargets(Iterable<T> targets, Function<T, Optional<LeaderboardDetails>> fetch, int realmId, Region region) {
+        final int windowSize = 2;
+        Iterator<T> entries = targets.iterator();
+        HashSet<Future<Optional<LeaderboardDetails>>> pending = new HashSet<>();
+        ImportResult sum = ImportResult.NONE;
 
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            sum = importLeaderboardEntries(realmId, region, index, executor, sum);
-        }
-        log.debug("Total imported in region={} for realm={}: runsAdded={} charactersAdded={} characterSpecsAdded={}",
-                region, realmId, sum.runsAdded(), sum.charactersAdded(), sum.characterSpecsAdded());
-        return sum;
-    }
+            ExecutorCompletionService<Optional<LeaderboardDetails>> completed = new ExecutorCompletionService<>(executor);
 
-    private ImportResult importLeaderboardEntries(int realmId, Region region, LeaderboardIndex index, ExecutorService executor, ImportResult sum) {
-        final int windowSize = 2;
-        Iterator<BlizzardNamedReference> entries = index.leaderboards().iterator();
-        HashSet<Future<LeaderboardDetails>> pending = new HashSet<>();
-        BinaryOperator<ImportResult> combine = combineImportResults();
+            try {
+                while (entries.hasNext() || !pending.isEmpty()) {
+                    while (entries.hasNext() && pending.size() < windowSize) {
+                        T target = entries.next();
+                        pending.add(completed.submit(() -> fetch.apply(target)));
+                    }
 
-        try {
-            ExecutorCompletionService<LeaderboardDetails> completed = new ExecutorCompletionService<>(executor);
-            while (entries.hasNext() || !pending.isEmpty()) {
-                // Fill the window. Read the iterator here, not on a worker thread.
-                while (entries.hasNext() && pending.size() < windowSize) {
-                    URI uri = entries.next().key().href();
-                    pending.add(completed.submit(() -> fetchDungeon(uri)));
+                    Future<Optional<LeaderboardDetails>> finished = completed.take();
+                    pending.remove(finished);
+                    Optional<LeaderboardDetails> board = finished.get();
+                    sum = sum.add(board.map(leaderboard -> importDungeon(leaderboard, realmId, region)).orElse(ImportResult.UNAVAILABLE_BOARD));
                 }
-
-                // Wait for ANY submitted fetch to finish.
-                Future<LeaderboardDetails> finished = completed.take();
-                pending.remove(finished);
-                var details = finished.get();
-
-                // This runs on the collection thread. Only after it returns
-                // do we loop back and submit another fetch.
-                sum = combine.apply(sum, importDungeon(details, realmId, region));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted collecting realm " + realmId, e);
+            } catch (ExecutionException e) {
+                throw new IllegalStateException("Fetch failed for realm " + realmId, e.getCause());
+            } finally {
+                // Empty on success. On failure, stop outstanding work where possible.
+                pending.forEach(future -> future.cancel(true));
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted collecting realm " + realmId, e);
-        } catch (ExecutionException e) {
-            throw new IllegalStateException("Fetch failed for realm " + realmId, e.getCause());
-        } finally {
-            // Empty on success. On failure, stop outstanding work where possible.
-            pending.forEach(future -> future.cancel(true));
         }
         return sum;
-    }
-
-    private static BinaryOperator<ImportResult> combineImportResults() {
-        return (importResult, importResult2) -> {
-            int runSum = importResult.runsAdded() + importResult2.runsAdded();
-            int characterSum = importResult.charactersAdded() + importResult2.charactersAdded();
-            int characterSpecSum = importResult.characterSpecsAdded() + importResult2.characterSpecsAdded();
-            return new ImportResult(runSum, characterSum, characterSpecSum);
-        };
-    }
-
-    private LeaderboardDetails fetchDungeon(URI uri) {
-        return client.fetchLeaderboard(uri);
     }
 
     private ImportResult importDungeon(LeaderboardDetails details, int realmId, Region region) {
         long start = System.nanoTime();
-        ImportResult result = importService.importLeaderboard(details, region);
+        ImportResult result;
+        try {
+            result = importService.importLeaderboard(details, realmId, region);
+        } catch (RuntimeException cause) {
+            throw new IllegalStateException("Leaderboard import failed: region=%s realm=%d dungeon=%d period=%d".formatted(region, realmId, details.dungeonId(), details.period()), cause);
+        }
         long imported = System.nanoTime();
         log.debug("Imported leaderboard: region={} realm={} dungeon={} period={} groupsSeen={} runsAdded={} charactersAdded={} characterSpecsAdded={} importMs={}",
                 region, realmId, details.dungeonId(), details.period(), details.groups().size(),
