@@ -1,9 +1,11 @@
 package com.kli.backend.blizzard;
 
 import com.kli.backend.blizzard.dto.BlizzardIdRef;
+import com.kli.backend.blizzard.leaderboards.dto.LeaderboardDetails;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockMakers;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -47,6 +49,35 @@ class BlizzardApiClientTest {
         assertThat(client.fetchFromBlizzard(SEASON, BlizzardIdRef.class).id()).isEqualTo(8);
         server.verify();
         verify(limiter, times(2)).acquire();
+    }
+
+    @Test
+    void retriesLeaderboardAfterAnHttp2InternalResetDuringBodyRead() {
+        var boardUri = URI.create("https://eu.api.blizzard.com/data/wow/connected-realm/1403/mythic-leaderboard/249/period/1092?namespace=dynamic-eu&locale=en_GB");
+        server.expect(requestTo(boardUri)).andExpect(method(HttpMethod.GET))
+                .andRespond(truncatedBody(new IOException("closed", new IOException("Received RST_STREAM: Internal error"))));
+        server.expect(requestTo(boardUri)).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("""
+                        {"period":1092,"map_challenge_mode_id":249,"name":"Kings' Rest","leading_groups":[]}
+                        """, MediaType.APPLICATION_JSON));
+
+        var board = client.fetchFromBlizzard(boardUri, LeaderboardDetails.class);
+        assertThat(board.period()).isEqualTo(1092);
+        assertThat(board.dungeonId()).isEqualTo(249);
+        server.verify();
+        verify(limiter, times(2)).acquire();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"closed", "Received RST_STREAM: Cancel"})
+    void otherBodyIoFailuresAreNotRetried(String message) {
+        var failure = new IOException(message);
+        expectGet(truncatedBody(failure));
+
+        var thrown = assertThrows(RestClientException.class, () -> client.fetchFromBlizzard(SEASON, BlizzardIdRef.class));
+        assertThat(thrown).hasRootCause(failure);
+        server.verify();
+        verify(limiter).acquire();
     }
 
     @Test
@@ -141,7 +172,7 @@ class BlizzardApiClientTest {
         server.expect(requestTo(TARGET)).andExpect(method(HttpMethod.GET)).andRespond(response);
     }
 
-    private static ResponseCreator truncatedBody(EOFException failure) {
+    private static ResponseCreator truncatedBody(IOException failure) {
         return request -> {
             var body = new SequenceInputStream(new ByteArrayInputStream("{\"id\":".getBytes(StandardCharsets.UTF_8)),
                     new InputStream() {

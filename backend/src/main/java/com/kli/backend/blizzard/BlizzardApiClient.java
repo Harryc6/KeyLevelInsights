@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.EOFException;
+import java.io.IOException;
 import java.net.URI;
 
 import static org.springframework.security.oauth2.client.web.client.RequestAttributeClientRegistrationIdResolver.clientRegistrationId;
@@ -69,7 +70,13 @@ public class BlizzardApiClient {
                 default -> throw failure;
             };
         }
-        if (failure.contains(EOFException.class)) return "truncated response";
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof EOFException) return "truncated response";
+            // The JDK HTTP/2 client exposes this reset code as an IOException message.
+            if (cause instanceof IOException && "Received RST_STREAM: Internal error".equals(cause.getMessage())) {
+                return "HTTP/2 stream reset (internal error)";
+            }
+        }
         throw failure;
     }
 

@@ -72,9 +72,9 @@ public class LeaderboardCollectionService {
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new IllegalStateException("Interrupted collecting realm " + realmId, e);
+                throw new IllegalStateException("Interrupted collecting realm " + realmId + " in " + region, e);
             } catch (ExecutionException e) {
-                throw new IllegalStateException("Fetch failed for realm " + realmId, e.getCause());
+                throw new IllegalStateException("Fetch failed for realm " + realmId + " in " + region, e.getCause());
             } finally {
                 // Empty on success. On failure, stop outstanding work where possible.
                 pending.forEach(future -> future.cancel(true));
