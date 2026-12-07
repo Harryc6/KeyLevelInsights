@@ -27,7 +27,7 @@ public record CharacterProfile(
         @JsonProperty("active_spec")
         BlizzardNamedRef activeSpec,
         @JsonProperty("realm")
-        NamedRealm realm,
+        RealmRef realm,
         @JsonProperty("guild")
         Guild guild,
         @JsonProperty("level")

@@ -12,7 +12,7 @@ public record Guild(
         @JsonProperty("id")
         int id,
         @JsonProperty("realm")
-        NamedRealm realm,
+        RealmRef realm,
         @JsonProperty("faction")
         BlizzardTypeRef<String> faction,
         @JsonProperty("slug")

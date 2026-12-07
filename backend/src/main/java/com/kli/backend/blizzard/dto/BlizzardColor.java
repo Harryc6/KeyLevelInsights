@@ -1,6 +1,8 @@
-package com.kli.backend.blizzard.leaderboards.dto;
+package com.kli.backend.blizzard.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.math.BigDecimal;
 
 public record BlizzardColor(
         @JsonProperty("r")
@@ -10,6 +12,6 @@ public record BlizzardColor(
         @JsonProperty("b")
         int blue,
         @JsonProperty("a")
-        int alpha
+        BigDecimal alpha
 ) {
 }

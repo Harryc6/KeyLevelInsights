@@ -7,14 +7,21 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 class CharacterBuildServiceTest {
@@ -48,13 +55,26 @@ class CharacterBuildServiceTest {
     }
 
     @Test
-    void matchingReadsReturnTheSelectedLoadoutForTheCandidate() {
+    void matchingReadsReturnTheSelectedLoadoutAndBothEquippedTrinkets() {
         expectSummary(MISTWEAVER);
         expectDetails(MISTWEAVER);
+        server.expect(requestTo(ROOT + "/equipment" + QUERY)).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(new ClassPathResource("blizzard/character-equipment.json"), MediaType.APPLICATION_JSON));
         var observation = service.observeBuild(MISTWEAVER, CANDIDATE).orElseThrow();
         assertThat(observation.characterId()).isEqualTo(CANDIDATE.characterId());
         assertThat(observation.specId()).isEqualTo(MISTWEAVER);
         assertThat(observation.loadoutCode()).isEqualTo("selected");
+        assertThat(observation.items()).contains(new ObservedItem("TRINKET_1", 270164), new ObservedItem("TRINKET_2", 281215));
+        server.verify();
+    }
+
+    @Test
+    void failedEquipmentReadIsNotAnObservationWithNoItems() {
+        expectSummary(MISTWEAVER);
+        expectDetails(MISTWEAVER);
+        server.expect(requestTo(ROOT + "/equipment" + QUERY)).andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThrows(HttpClientErrorException.NotFound.class, () -> service.observeBuild(MISTWEAVER, CANDIDATE));
         server.verify();
     }
 
@@ -62,8 +82,9 @@ class CharacterBuildServiceTest {
         server.expect(requestTo(ROOT + QUERY)).andRespond(withSuccess("""
                 { "level": 90, "experience": 0, "achievement_points": 15625, "average_item_level": 335,
                   "equipped_item_level": 331, "is_remix": false, "active_spec": %s,
-                  "specializations": { "href": "%s/specializations%s" } }
-                """.formatted(specRef(spec), ROOT, QUERY), MediaType.APPLICATION_JSON));
+                  "specializations": { "href": "%s/specializations%s" },
+                  "equipment": { "href": "%s/equipment?namespace=profile-eu" } }
+                """.formatted(specRef(spec), ROOT, QUERY, ROOT), MediaType.APPLICATION_JSON));
     }
 
     private void expectDetails(Integer spec) {

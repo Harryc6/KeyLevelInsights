@@ -4,6 +4,7 @@ import com.kli.backend.blizzard.BlizzardApiClient;
 import com.kli.backend.blizzard.enums.Locale;
 import com.kli.backend.blizzard.enums.Namespace;
 import com.kli.backend.blizzard.enums.Region;
+import com.kli.backend.blizzard.profiles.dto.CharacterEquipment;
 import com.kli.backend.blizzard.profiles.dto.CharacterProfile;
 import com.kli.backend.blizzard.profiles.dto.CharacterSpecializations;
 import org.springframework.stereotype.Component;
@@ -38,6 +39,10 @@ public class CharacterProfileClient {
 
     public CharacterSpecializations fetchSpecializations(URI uri) {
         return api.fetchFromBlizzard(uri, CharacterSpecializations.class);
+    }
+
+    public CharacterEquipment fetchEquipment(URI uri) {
+        return api.fetchFromBlizzard(uri, CharacterEquipment.class);
     }
 
     private static String characterPath(String realmSlug, String characterName) {

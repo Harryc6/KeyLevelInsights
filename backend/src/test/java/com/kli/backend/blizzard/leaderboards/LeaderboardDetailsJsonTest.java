@@ -60,6 +60,14 @@ class LeaderboardDetailsJsonTest {
     }
 
     @Test
+    void preservesFractionalAlphaOnTheRatingColour() {
+        var rating = jsonMapper.readValue("""
+                {"color":{"r":255,"g":128,"b":0,"a":0.125},"rating":488}
+                """, MythicRating.class);
+        assertThat(rating.color().alpha()).isEqualByComparingTo("0.125");
+    }
+
+    @Test
     void preservesMemberRealmsUnicodeAndSpecializationIdentifiers() throws IOException {
         LeaderboardDetails leaderboard = readLeaderboard();
         GroupMember member = leaderboard.groups().getFirst().members().getFirst();
