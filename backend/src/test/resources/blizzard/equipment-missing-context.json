@@ -1,0 +1,6 @@
+{
+  "equipped_items": [
+    { "item": { "id": 270164 }, "slot": { "type": "TRINKET_1", "name": "Trinket" }, "quantity": 1 },
+    { "item": { "id": 281215 }, "slot": { "type": "TRINKET_2", "name": "Trinket" }, "quantity": 1, "context": 0 }
+  ]
+}

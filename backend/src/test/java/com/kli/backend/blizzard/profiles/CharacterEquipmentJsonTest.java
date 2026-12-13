@@ -1,6 +1,7 @@
 package com.kli.backend.blizzard.profiles;
 
 import com.kli.backend.blizzard.profiles.dto.CharacterEquipment;
+import com.kli.backend.blizzard.profiles.dto.EquippedItem;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.JsonTest;
@@ -35,6 +36,14 @@ class CharacterEquipmentJsonTest {
         var weapon = equipment.equippedItems().stream()
                 .filter(item -> item.slot().type().equals("MAIN_HAND")).findFirst().orElseThrow().weapon();
         assertThat(weapon.dps().value()).isEqualByComparingTo("72.916664");
+    }
+
+    @Test
+    void distinguishesAnOmittedItemContextFromZero() throws IOException {
+        try (var input = new ClassPathResource("blizzard/equipment-missing-context.json").getInputStream()) {
+            var items = mapper.readValue(input, CharacterEquipment.class).equippedItems();
+            assertThat(items).extracting(EquippedItem::context).containsExactly(null, 0);
+        }
     }
 
     private JsonMapper strictMapper() {

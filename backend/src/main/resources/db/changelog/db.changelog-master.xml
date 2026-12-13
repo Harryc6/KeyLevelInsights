@@ -133,4 +133,38 @@
             ALTER TABLE character_specs ALTER COLUMN rating TYPE numeric USING rating::text::numeric;
         </sql>
     </changeSet>
+
+    <changeSet id="6" author="Harry Carr">
+        <comment>Retain one matching build and its equipped slots per season and character specialization.</comment>
+        <createTable tableName="character_builds">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="season_id" type="int">
+                <constraints nullable="false" referencedTableName="seasons" referencedColumnNames="id" foreignKeyName="character_builds_season_id_fkey"/>
+            </column>
+            <column name="character_spec_id" type="bigint">
+                <constraints nullable="false" referencedTableName="character_specs" referencedColumnNames="id" foreignKeyName="character_builds_character_spec_id_fkey"/>
+            </column>
+            <column name="loadout_code" type="varchar">
+                <constraints nullable="false"/>
+            </column>
+            <column name="observed_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="character_builds" columnNames="season_id, character_spec_id" constraintName="character_builds_season_spec_key"/>
+        <createTable tableName="character_build_items">
+            <column name="build_id" type="bigint">
+                <constraints nullable="false" referencedTableName="character_builds" referencedColumnNames="id" foreignKeyName="character_build_items_build_id_fkey" deleteCascade="true"/>
+            </column>
+            <column name="slot" type="varchar">
+                <constraints nullable="false"/>
+            </column>
+            <column name="item_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="character_build_items" columnNames="build_id, slot" constraintName="character_build_items_pkey"/>
+    </changeSet>
 </databaseChangeLog>

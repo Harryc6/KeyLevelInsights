@@ -47,7 +47,7 @@ class CharacterProfileClientTest {
                         }
                         """.formatted(spec, specProfile, equipment, statistics), MediaType.APPLICATION_JSON));
 
-        var summary = client.fetchSummary(Region.EU, "aggra-português", "Éowyn");
+        var summary = client.fetchSummary(Region.EU, "aggra-português", "Éowyn").orElseThrow();
 
         assertThat(summary.activeSpec().id()).isEqualTo(270);
         assertThat(summary.activeSpec().key().href()).isEqualTo(URI.create(spec));

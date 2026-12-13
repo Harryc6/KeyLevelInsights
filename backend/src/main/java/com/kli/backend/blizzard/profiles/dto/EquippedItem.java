@@ -17,7 +17,7 @@ public record EquippedItem(
         @JsonProperty("quantity")
         int quantity,
         @JsonProperty("context")
-        int context,
+        Integer context,
         @JsonProperty("bonus_list")
         List<Integer> bonusList,
         @JsonProperty("quality")

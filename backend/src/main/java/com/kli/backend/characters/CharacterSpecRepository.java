@@ -6,10 +6,13 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface CharacterSpecRepository extends JpaRepository<CharacterSpec, Long> {
 
     List<CharacterSpec> getByCharacterId(Long characterId);
+
+    Optional<CharacterSpec> findByCharacter_IdAndSpec(long characterId, int spec);
 
     // Pass one page of characters from the same region and that region's verified season periods.
     @Query(value = """

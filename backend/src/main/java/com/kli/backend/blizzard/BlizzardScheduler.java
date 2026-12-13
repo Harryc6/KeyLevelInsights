@@ -8,13 +8,13 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 @Configuration
 @EnableScheduling
-public class BlizzardSchedular {
+public class BlizzardScheduler {
 
     private final ConnectedRealmCollectionService collectionService;
 
     private final CharacterSpecScoreService specService;
 
-    public BlizzardSchedular(ConnectedRealmCollectionService collectionService, CharacterSpecScoreService specService) {
+    public BlizzardScheduler(ConnectedRealmCollectionService collectionService, CharacterSpecScoreService specService) {
         this.collectionService = collectionService;
         this.specService = specService;
     }
