@@ -76,10 +76,7 @@ public class RestClientConfig {
     @Order(20)
     @Profile("force-build-refresh")
     public ApplicationRunner updateAllBuilds(CharacterBuildRefreshCoordinator coordinator) {
-        return _ -> {
-            int seasonId = 18;
-            coordinator.refreshSpecializations(seasonId, 4, 0);
-        };
+        return _ -> coordinator.refreshSpecializations( 4, 0);
     }
 
 }

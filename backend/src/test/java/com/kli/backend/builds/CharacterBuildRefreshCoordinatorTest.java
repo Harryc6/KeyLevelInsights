@@ -1,8 +1,11 @@
 package com.kli.backend.builds;
 
 import com.kli.backend.blizzard.DungeonCollectionProperties;
+import com.kli.backend.blizzard.dto.BlizzardIdRef;
 import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.profiles.CharacterBuildService;
+import com.kli.backend.blizzard.seasons.SeasonClient;
+import com.kli.backend.blizzard.seasons.dto.SeasonIndex;
 import com.kli.backend.blizzard.specializations.SpecializationCatalogue;
 import com.kli.backend.blizzard.specializations.dto.SpecializationDetails;
 import com.kli.backend.characters.CharacterSpecRepository;
@@ -27,18 +30,21 @@ class CharacterBuildRefreshCoordinatorTest {
     private final CharacterSpecRepository specs = mock(CharacterSpecRepository.class, withSettings().mockMaker(MockMakers.SUBCLASS));
     private final CharacterBuildService builds = mock(CharacterBuildService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
     private final SpecializationCatalogue catalogue = mock(SpecializationCatalogue.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+    private final SeasonClient seasons = mock(SeasonClient.class, withSettings().mockMaker(MockMakers.SUBCLASS));
     private final CharacterBuildRefreshCoordinator coordinator = new CharacterBuildRefreshCoordinator(specs, builds,
-            new DungeonCollectionProperties(Set.of(Region.EU, Region.TW)), catalogue);
+            new DungeonCollectionProperties(Set.of(Region.EU, Region.TW)), catalogue, seasons);
 
     @ParameterizedTest
     @CsvSource({"0, 0", "-1, 0", "4, -1", "4, 4", "4, 5"})
     void invalidPartitionIsRejectedBeforeCollection(int count, int partition) {
-        assertThrows(IllegalArgumentException.class, () -> coordinator.refreshSpecializations(18, count, partition));
-        verifyNoInteractions(catalogue, specs, builds);
+        assertThrows(IllegalArgumentException.class, () -> coordinator.refreshSpecializations(count, partition));
+        verifyNoInteractions(seasons, catalogue, specs, builds);
     }
 
     @Test
     void refreshesTheSelectedPartitionAcrossSpecializations() {
+        var current = new BlizzardIdRef(null, 19);
+        when(seasons.fetchSeasonIndex(Region.EU)).thenReturn(new SeasonIndex(null, List.of(current), current));
         when(catalogue.getSpecs()).thenReturn(List.of(
                 new SpecializationDetails(null, 105, null, "Restoration", null, null, null),
                 new SpecializationDetails(null, 270, null, "Mistweaver", null, null, null)));
@@ -47,11 +53,23 @@ class CharacterBuildRefreshCoordinatorTest {
         when(specs.findTopOnePercentBySpec(eq(105), anyCollection(), eq(4), eq(3))).thenReturn(List.of(druid));
         when(specs.findTopOnePercentBySpec(eq(270), anyCollection(), eq(4), eq(3))).thenReturn(List.of(monk));
 
-        coordinator.refreshSpecializations(18, 4, 3);
+        coordinator.refreshSpecializations(4, 3);
 
-        verify(builds).refreshBuild(18, 105, druid);
-        verify(builds).refreshBuild(18, 270, monk);
+        verify(seasons, only()).fetchSeasonIndex(Region.EU);
+        verify(builds).refreshBuild(19, 105, druid);
+        verify(builds).refreshBuild(19, 270, monk);
         verifyNoMoreInteractions(builds);
+    }
+
+    @Test
+    void failedSeasonLookupDoesNotRefreshBuildsUnderAnAssumedSeason() {
+        var failure = new IllegalStateException("Season index unavailable");
+        when(seasons.fetchSeasonIndex(Region.EU)).thenThrow(failure);
+
+        var error = assertThrows(IllegalStateException.class, () -> coordinator.refreshSpecializations(4, 0));
+
+        assertThat(error).isSameAs(failure);
+        verifyNoInteractions(specs, builds);
     }
 
     @Test

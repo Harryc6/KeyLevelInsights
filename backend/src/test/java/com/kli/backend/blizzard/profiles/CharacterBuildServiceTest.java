@@ -4,6 +4,7 @@ import com.kli.backend.blizzard.BlizzardApiClient;
 import com.kli.backend.blizzard.BlizzardRequestLimiter;
 import com.kli.backend.blizzard.DungeonCollectionProperties;
 import com.kli.backend.blizzard.enums.Region;
+import com.kli.backend.blizzard.seasons.SeasonClient;
 import com.kli.backend.blizzard.specializations.SpecializationCatalogue;
 import com.kli.backend.builds.CharacterBuildRefreshCoordinator;
 import com.kli.backend.builds.CharacterBuildWriter;
@@ -59,7 +60,8 @@ class CharacterBuildServiceTest {
         when(specs.findTopOnePercentBySpec(MISTWEAVER, List.of("eu"), 1, 0)).thenReturn(List.of(missing, CANDIDATE));
         var coordinator = new CharacterBuildRefreshCoordinator(specs, service,
                 new DungeonCollectionProperties(Set.of(Region.EU)),
-                mock(SpecializationCatalogue.class, withSettings().mockMaker(MockMakers.SUBCLASS)));
+                mock(SpecializationCatalogue.class, withSettings().mockMaker(MockMakers.SUBCLASS)),
+                mock(SeasonClient.class, withSettings().mockMaker(MockMakers.SUBCLASS)));
         String missingUri = "https://eu.api.blizzard.com/profile/wow/character/khadgar/%C3%A9owyn" + QUERY;
         server.expect(requestTo(missingUri)).andRespond(withStatus(HttpStatus.NOT_FOUND));
         expectSummary(MISTWEAVER);

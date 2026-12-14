@@ -3,6 +3,7 @@ package com.kli.backend.builds;
 import com.kli.backend.blizzard.DungeonCollectionProperties;
 import com.kli.backend.blizzard.enums.Region;
 import com.kli.backend.blizzard.profiles.CharacterBuildService;
+import com.kli.backend.blizzard.seasons.SeasonClient;
 import com.kli.backend.blizzard.specializations.SpecializationCatalogue;
 import com.kli.backend.blizzard.specializations.dto.SpecializationDetails;
 import com.kli.backend.characters.CharacterSpecRepository;
@@ -33,22 +34,27 @@ public class CharacterBuildRefreshCoordinator {
 
     private final SpecializationCatalogue specCatalogue;
 
-    public CharacterBuildRefreshCoordinator(CharacterSpecRepository specs, CharacterBuildService builds, DungeonCollectionProperties properties, SpecializationCatalogue specCatalogue) {
+    private final SeasonClient seasonClient;
+
+    public CharacterBuildRefreshCoordinator(CharacterSpecRepository specs, CharacterBuildService builds, DungeonCollectionProperties properties, SpecializationCatalogue specCatalogue, SeasonClient seasonClient) {
         this.specs = specs;
         this.builds = builds;
         this.regionCodes = properties.enabledRegions().stream().map(Region::toString).toList();
         this.specCatalogue = specCatalogue;
+        this.seasonClient = seasonClient;
     }
 
     public void refreshSpecialization(int seasonId, int specId) {
         refreshSpecialization(seasonId, specId, 1, 0);
     }
 
-    public void refreshSpecializations(int seasonId, int partitionCount, int partition) {
+    public void refreshSpecializations(int partitionCount, int partition) {
         if (partition < 0 || partition >= partitionCount) {
             throw new IllegalArgumentException("Invalid partition %d for partition count %d".formatted(partition, partitionCount));
         }
         Instant start = Instant.now();
+        int seasonId = seasonClient.fetchSeasonIndex(Region.EU).currentSeason().id();
+
         List<SpecializationDetails> specs = specCatalogue.getSpecs();
         for (SpecializationDetails spec : specs) {
             refreshSpecialization(seasonId, spec.id(), partitionCount, partition);
