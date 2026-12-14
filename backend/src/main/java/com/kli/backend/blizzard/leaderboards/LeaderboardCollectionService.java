@@ -50,7 +50,7 @@ public class LeaderboardCollectionService {
     }
 
     private <T> ImportResult importTargets(Iterable<T> targets, Function<T, Optional<LeaderboardDetails>> fetch, int realmId, Region region) {
-        final int windowSize = 2;
+        final int windowSize = 8;
         Iterator<T> entries = targets.iterator();
         HashSet<Future<Optional<LeaderboardDetails>>> pending = new HashSet<>();
         ImportResult sum = ImportResult.NONE;

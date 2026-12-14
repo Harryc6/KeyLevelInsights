@@ -101,6 +101,22 @@ class CharacterSeasonScoreIntegrationTest {
     }
 
     @Test
+    void singleRegionRefreshRanksOnlyCharactersInTheRequestedRegion() {
+        int specId = -270;
+        var eu = persistScore("EuMonk", Region.EU, specId, "4200");
+        persistScore("UsMonk", Region.US, specId, "4500");
+        em.flush();
+        em.clear();
+
+        var rows = specs.findTopOnePercentBySpec(specId, List.of("eu"));
+
+        assertThat(rows).singleElement().satisfies(row -> {
+            assertThat(row.characterId()).isEqualTo(eu.getId());
+            assertThat(row.region()).isEqualTo("eu");
+        });
+    }
+
+    @Test
     void topOnePercentPoolsEnabledRegionsAndIncludesEveryTieAtTheCutoff() {
         // Stand-in for Resto so existing live spec scores in the test DB cannot change the denominator.
         int specId = -105;
@@ -117,7 +133,8 @@ class CharacterSeasonScoreIntegrationTest {
         em.flush();
         em.clear();
 
-        var rows = specs.findTopOnePercentBySpec(specId, List.of("eu", "tw"));
+        var regions = List.of("eu", "tw");
+        var rows = specs.findTopOnePercentBySpec(specId, regions);
 
         assertThat(rows).usingRecursiveComparison()
                 .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
@@ -125,6 +142,15 @@ class CharacterSeasonScoreIntegrationTest {
                         new RankedSpecEntry(first.getId(), "Leader", "cohort-test", "eu", new BigDecimal("4400"), 1, 101),
                         new RankedSpecEntry(euTie.getId(), "EuTie", "cohort-test", "eu", new BigDecimal("4350.12345"), 2, 101),
                         new RankedSpecEntry(twTie.getId(), "TwTie", "cohort-test", "tw", new BigDecimal("4350.12345"), 2, 101)));
+
+        // Partition only after ranking: each row must retain its global rank and population.
+        for (int partition = 0; partition < 4; partition++) {
+            int bucket = partition;
+            var expected = rows.stream().filter(row -> row.characterId() % 4 == bucket).toList();
+            assertThat(specs.findTopOnePercentBySpec(specId, regions, 4, bucket))
+                    .as("partition %d", bucket)
+                    .containsExactlyElementsOf(expected);
+        }
     }
 
     private Character persistScore(String name, Region region, int specId, String score) {

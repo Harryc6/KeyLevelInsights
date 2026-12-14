@@ -1,5 +1,6 @@
 package com.kli.backend.characters;
 
+import com.kli.backend.blizzard.enums.Region;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -43,6 +44,10 @@ public interface CharacterSpecRepository extends JpaRepository<CharacterSpec, Lo
 
     List<CharacterSpec> findAllByCharacterIn(Collection<Character> characters);
 
+    default List<RankedSpecEntry> findTopOnePercentBySpec(int specId, Collection<String> regions) {
+        return findTopOnePercentBySpec(specId, regions, 1, 0);
+    }
+
     @Query(value = """
     WITH ranked AS (
         SELECT cs.character_id,
@@ -62,8 +67,10 @@ public interface CharacterSpecRepository extends JpaRepository<CharacterSpec, Lo
            score_rank, eligible_population
     FROM ranked
     WHERE score_rank <= CEIL(eligible_population * 0.01)
+        AND MOD(character_id, :partitionCount) = :partition
     ORDER BY score_rank, character_id
     """, nativeQuery = true)
-    List<RankedSpecEntry> findTopOnePercentBySpec(@Param("specId") int specId, @Param("regions") Collection<String> regions);
+    List<RankedSpecEntry> findTopOnePercentBySpec(@Param("specId") int specId, @Param("regions") Collection<String> regions, @Param("partitionCount") int partitionCount, @Param("partition") int partition);
+
 
 }

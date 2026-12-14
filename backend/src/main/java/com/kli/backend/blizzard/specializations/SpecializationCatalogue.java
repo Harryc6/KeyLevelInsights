@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -36,6 +37,7 @@ public class SpecializationCatalogue {
     }
 
     @Bean
+    @Order(10)
     @Profile("!test")
     public ApplicationRunner fetchSpecializations() {
         return _ -> {

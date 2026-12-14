@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,34 +25,38 @@ import static org.mockito.Mockito.*;
 
 class LeaderboardCollectionServiceTest {
     @Test
-    void failedImportInterruptsTheOutstandingFetchWithoutFetchingTheNextDungeon() {
+    void failedImportCancelsTheRestOfTheWindowWithoutFetchingTheNextDungeon() {
         var client = mock(LeaderboardClient.class, withSettings().mockMaker(MockMakers.SUBCLASS));
         var importer = mock(LeaderboardImportService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
         var service = new LeaderboardCollectionService(client, importer);
-        var a = entry(249);
         var b = entry(250);
-        var c = entry(399);
-        var index = new LeaderboardIndex(null, List.of(a, b, c));
+        var next = entry(589);
+        var window = List.of(entry(249), b, entry(399), entry(584), entry(585),
+                entry(586), entry(587), entry(588), next);
+        var index = new LeaderboardIndex(null, window);
         var detailsB = new LeaderboardDetails(null, null, 1090, null, null, null,
                 List.of(), List.of(), b.id(), b.name());
         when(client.fetchLeaderboardIndex(1080, Region.EU)).thenReturn(index);
 
-        var aStarted = new CountDownLatch(1);
-        var aInterrupted = new AtomicBoolean();
-        when(client.fetchLeaderboard(a.key().href())).thenAnswer(invocation -> {
-            aStarted.countDown();
-            try {
-                // Only interruption should end this fetch; bound the wait if cancellation regresses.
-                new CountDownLatch(1).await(5, TimeUnit.SECONDS);
-                throw new AssertionError("Fetch A was not cancelled");
-            } catch (InterruptedException ex) {
-                aInterrupted.set(true);
-                Thread.currentThread().interrupt();
-                throw ex;
-            }
-        });
+        var started = new CountDownLatch(7);
+        var interrupted = new CountDownLatch(7);
+        var blocked = new CountDownLatch(1);
+        for (var board : window) {
+            if (board == b || board == next) continue;
+            when(client.fetchLeaderboard(board.key().href())).thenAnswer(invocation -> {
+                started.countDown();
+                try {
+                    blocked.await(5, TimeUnit.SECONDS);
+                    throw new AssertionError("Outstanding fetch was not cancelled");
+                } catch (InterruptedException ex) {
+                    interrupted.countDown();
+                    Thread.currentThread().interrupt();
+                    throw ex;
+                }
+            });
+        }
         when(client.fetchLeaderboard(b.key().href())).thenAnswer(invocation -> {
-            assertTrue(aStarted.await(5, TimeUnit.SECONDS), "Fetch A did not start");
+            assertTrue(started.await(5, TimeUnit.SECONDS), "The prefetch window did not fill");
             return Optional.of(detailsB);
         });
         var failure = new IllegalStateException("Unexpected import failure in dungeon B");
@@ -62,9 +65,9 @@ class LeaderboardCollectionServiceTest {
         var thrown = assertThrows(IllegalStateException.class, () -> service.updateLeaderboards(1080, Region.EU));
         assertSame(failure, thrown.getCause());
         assertThat(thrown.getMessage().split("\\s+")).contains("region=eu", "realm=1080", "dungeon=250", "period=1090");
-        assertTrue(aInterrupted.get(), "Outstanding fetch A should observe cancellation");
+        assertThat(interrupted.getCount()).isZero();
         verify(importer, only()).importLeaderboard(detailsB, 1080, Region.EU);
-        verify(client, never()).fetchLeaderboard(c.key().href());
+        verify(client, never()).fetchLeaderboard(next.key().href());
     }
 
     @Test

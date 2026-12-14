@@ -46,17 +46,17 @@ class CharacterBuildServiceTest {
     private static final RankedSpecEntry CANDIDATE = new RankedSpecEntry(42, "Ekirn", "emerald-dream", "eu", BigDecimal.TEN, 1, 100);
 
     private final RestClient.Builder builder = RestClient.builder();
-    private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+    private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
     private final CharacterBuildWriter writer = mock(CharacterBuildWriter.class, withSettings().mockMaker(MockMakers.SUBCLASS));
     private final CharacterBuildService service = new CharacterBuildService(
             new CharacterProfileClient(new BlizzardApiClient(builder.build(), new BlizzardRequestLimiter())), writer);
 
     @Test
     @ExtendWith(OutputCaptureExtension.class)
-    void missingSummaryLogsEncodedUriAndOnlyStoresTheNextCandidate(CapturedOutput output) {
+    void missingSummaryLogsEncodedUriAndOnlyStoresTheAvailableCandidate(CapturedOutput output) {
         var missing = new RankedSpecEntry(41, "Éowyn", "khadgar", "eu", BigDecimal.TEN, 1, 100);
         var specs = mock(CharacterSpecRepository.class, withSettings().mockMaker(MockMakers.SUBCLASS));
-        when(specs.findTopOnePercentBySpec(MISTWEAVER, List.of("eu"))).thenReturn(List.of(missing, CANDIDATE));
+        when(specs.findTopOnePercentBySpec(MISTWEAVER, List.of("eu"), 1, 0)).thenReturn(List.of(missing, CANDIDATE));
         var coordinator = new CharacterBuildRefreshCoordinator(specs, service,
                 new DungeonCollectionProperties(Set.of(Region.EU)),
                 mock(SpecializationCatalogue.class, withSettings().mockMaker(MockMakers.SUBCLASS)));

@@ -10,6 +10,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
@@ -72,11 +73,12 @@ public class RestClientConfig {
     }
 
     @Bean
+    @Order(20)
     @Profile("force-build-refresh")
     public ApplicationRunner updateAllBuilds(CharacterBuildRefreshCoordinator coordinator) {
         return _ -> {
             int seasonId = 18;
-            coordinator.refreshSpecializations(seasonId);
+            coordinator.refreshSpecializations(seasonId, 4, 0);
         };
     }
 
